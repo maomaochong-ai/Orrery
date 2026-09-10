@@ -756,7 +756,7 @@ export function Sidebar(props: Props) {
                   onClick={() => setGroupBy(key)}
                 >
                   <span className="flex-1">{label}</span>
-                  {layout === key && <span className="text-accent text-[12px]">✓</span>}
+                  {layout === key && <Icon name="check" size={12} className="text-accent" />}
                 </button>
               ),
             )}
@@ -788,7 +788,7 @@ export function Sidebar(props: Props) {
                             (checked ? "bg-accent border-accent" : "border-line")
                           }
                         >
-                          {checked && <span className="text-[9px] leading-none">✓</span>}
+                          {checked && <Icon name="check" size={9} className="leading-none" />}
                         </span>
                         <span className="flex-1 truncate">{shortPersonaName(p.name, p.id)}</span>
                       </button>

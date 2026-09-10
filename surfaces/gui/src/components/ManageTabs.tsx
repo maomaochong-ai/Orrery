@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getI18n, useTranslation } from "react-i18next";
+import { Icon } from "./Icon";
 import {
   allowUser,
   connectConnector,
@@ -321,7 +322,7 @@ export function ListeningSessionsBlock({ c }: { c: Connector }) {
                 {s.agent ? <span className="text-faint"> · {s.agent}</span> : null}
               </span>
               <span className="text-muted shrink-0" title={s.channel}>
-                ← {s.channel_name ? `#${s.channel_name}` : s.channel}
+                <Icon name="arrowLeft" size={12} /> {s.channel_name ? `#${s.channel_name}` : s.channel}
               </span>
               <button
                 className="ml-auto text-faint hover:text-danger shrink-0"

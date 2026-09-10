@@ -1275,11 +1275,16 @@ button.btn.sm.danger-btn:hover { border-color: var(--danger); }
 .ob-foot-right { display: flex; gap: 10px; }
 button.btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
 button.btn.ghost:hover { color: var(--ink); }
-
+/* Filled status dot. This used to be the text glyph "●", which renders in whatever fallback font
+   the OS picks — the wrong size and weight next to the icon set, and it changes with the locale.
+   UI, not an icon: always a perfect circle, sized off font-size, coloured by currentColor. */
+.dot { display: inline-block; width: 0.5em; height: 0.5em; border-radius: 50%; background: currentColor; vertical-align: middle; }
+/* Unchecked todo box — same reason as .dot (the old "☐" had no glyph in some fonts at all). */
+.tbox { display: inline-block; width: 0.72em; height: 0.72em; border: 1.5px solid currentColor; border-radius: 2px; opacity: 0.55; vertical-align: -0.08em; }
 /* Welcome value-prop bullets */
 .ob-valueprops { list-style: none; margin: 0 0 18px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .ob-valueprops li { position: relative; padding-left: 22px; font-size: 13px; color: var(--muted); line-height: 1.5; }
-.ob-valueprops li::before { content: "✓"; position: absolute; left: 0; top: 0; color: var(--ok); font-weight: 700; }
+.ob-valueprops li::before { content: ""; position: absolute; left: 1px; top: 4px; width: 7px; height: 4px; border-left: 2px solid var(--ok); border-bottom: 2px solid var(--ok); transform: rotate(-45deg); }
 .ob-valueprops strong { color: var(--ink); font-weight: 600; }
 
 /* Model step: detect / verify status (one line) + key help — generous spacing so the stacked
@@ -1374,18 +1379,15 @@ button.btn.ghost:hover { color: var(--ink); }
 .inbox-chip-go { flex: none; color: var(--faint); }
 
 /* Connector registry logos. The brand color comes from the API (`brand_color`), set inline as the
-   --brand / --brand-soft custom properties by <ConnectorIcon>/<ConnectorBadge> — not a CSS table. */
+   --brand / --brand-soft custom properties by <ConnectorIcon>/<ConnectorBadge> — not a CSS table.
+   Glyph SIZE is not set here: <BrandGlyph> owns it via an inline width/height, so one component is
+   the single source of truth for how big a brand mark draws. The wrapper only positions it. */
 .connector-icon {
   display: inline-grid;
   place-items: center;
   flex: none;
   line-height: 0;
   color: var(--brand, #6b7280);
-}
-.connector-icon > svg {
-  display: block;
-  width: 100%;
-  height: 100%;
 }
 .connector-badge {
   display: inline-grid;
@@ -1394,16 +1396,45 @@ button.btn.ghost:hover { color: var(--ink); }
   border-radius: 9px;
   background: var(--brand-soft, rgba(107, 114, 128, 0.12));
 }
+/* Iconify sizes its marks `100% 100%`, which stretches any mark that is not square — and most
+   brand marks are not (monday 1.64:1, Salesforce 1.43:1, Figma 0.67:1). Contain instead keeps
+   each mark's own proportions inside its square slot, so nothing is squashed into a line.
+   Applies to both contracts: `background-*` for the colour-faithful marks, `mask-*` for the
+   monochrome ones. */
+.connector-glyph {
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
 
-/* Dark mode (owner call 2026-07-18, matching the industry pattern): badges sit on a LIGHT
-   plate so near-black marks (GitHub, Notion, …) stay legible — the 12% brand tint is
-   invisible against dark panels. Bare icons (sidebar, session intro) have no plate, so
-   dark marks are instead mixed toward the theme ink; icons INSIDE a badge are excluded —
-   on the light plate the original mark is already right. */
-html[data-theme="dark"] .connector-badge {
+/* Dark mode (owner call 2026-07-18, matching the industry pattern): a badge whose mark is dark
+   sits on a LIGHT plate, because the 12% brand tint is invisible against a dark panel and
+   GitHub/Notion ink needs the plate to exist to be seen at all (13.8:1 on it, 1.0:1 on the
+   tint). The plate is scoped to those badges: a bright mark on a near-white plate would be worse
+   than on the dark panel it sits on today (Canva 1.88:1 vs 6.30:1), so it keeps the tinted
+   plate. Bare icons (sidebar, session intro) have no plate, so dark marks are instead mixed
+   toward the theme ink; icons INSIDE a badge are excluded — on the light plate the original
+   mark is right as drawn (the mix would drop GitHub to 2.2:1 there). */
+html[data-theme="dark"] .connector-badge:has(> .connector-icon[data-dark-mark]) {
   background: #eef0f3;
 }
 html[data-theme="dark"] :not(.connector-badge) > .connector-icon[data-dark-mark] {
+  color: color-mix(in srgb, var(--brand) 35%, var(--ink)) !important;
+}
+
+/* The mirror case (2026-09-12): a bright brand mark is the one that vanishes in the LIGHT
+   theme — Apollo #fbbf24 measures 1.67:1 against the panel, Canva #00c4cc 2.15:1, HubSpot
+   #ff7a59 2.57:1 — and there is no plate to hide behind, because the light panel IS the bright
+   ground. Same mechanism, pointed the other way: mix the mark toward the dark ink (lands at
+   7.4:1–9.6:1). Marks between the two thresholds need no help either way and keep their brand
+   colour. Unlike the dark rule, badges are NOT excluded here: in the light theme a badge's
+   plate is the 12% brand tint over white — the same near-white surface a bare icon sits on —
+   so it needs the same treatment (Canva at 1.94:1 in a badge, equally invisible; 7.7:1 mixed). */
+html[data-theme="light"] .connector-icon[data-light-mark] {
   color: color-mix(in srgb, var(--brand) 35%, var(--ink)) !important;
 }
 

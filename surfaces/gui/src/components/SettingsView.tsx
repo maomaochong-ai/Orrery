@@ -39,8 +39,8 @@ import {
   type DictationDownloadProgress,
   type DictationStatus,
 } from "../tauri";
-import { useThemePref } from "../theme";
 import { Icon } from "./Icon";
+import { useThemePref } from "../theme";
 import { PanelHead } from "./IntegrationsView";
 import { ModelsTab } from "./ManageTabs";
 import { MemorySection } from "./MemorySection";
@@ -65,6 +65,70 @@ const INPUT =
 const BTN_ACCENT = "text-[13px] px-3 py-2 rounded-lg bg-accent text-white shrink-0 disabled:opacity-40";
 const BTN_BORDERED =
   "text-[13px] px-3 py-2 rounded-lg border border-line bg-paper hover:border-lineStrong shrink-0";
+const NUM_INPUT =
+  "px-2 py-1.5 rounded-lg border border-line bg-paper text-[13px] text-ink outline-none focus:border-accent";
+
+// A settings number that stays typeable. The box shows a free-text draft while the user
+// edits and only normalises on commit (blur / Enter); an edit that is already a complete
+// in-range number applies immediately, because these cards have no save button.
+// Round-tripping every keystroke through clamp() made the field impossible to clear and
+// snapped partial input to a bound — typing "60" into the 10–95 box landed on 95.
+function NumberField({
+  value,
+  min,
+  max,
+  step,
+  onCommit,
+  testId,
+  className,
+}: {
+  /** The number shown in the box — not necessarily the stored representation. */
+  value: number;
+  min: number;
+  max: number;
+  step?: number;
+  onCommit: (next: number) => void;
+  testId?: string;
+  className: string;
+}) {
+  // null = mirror the prop; a string = what the user has typed so far.
+  const [draft, setDraft] = useState<string | null>(null);
+
+  const parse = (raw: string): number | null => {
+    if (raw.trim() === "") return null;
+    const n = Number(raw);
+    return Number.isFinite(n) ? n : null;
+  };
+  const commit = (raw: string) => {
+    setDraft(null); // hand the box back to the prop, normalised
+    const n = parse(raw);
+    if (n === null) return; // empty or unparsable → keep the stored value
+    const next = Math.max(min, Math.min(n, max));
+    if (next !== value) onCommit(next);
+  };
+
+  return (
+    <input
+      type="number"
+      min={min}
+      max={max}
+      step={step}
+      value={draft ?? String(value)}
+      data-testid={testId}
+      className={className}
+      onChange={(e) => {
+        const raw = e.target.value;
+        setDraft(raw);
+        const n = parse(raw);
+        if (n !== null && n >= min && n <= max) onCommit(n);
+      }}
+      onBlur={(e) => commit(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") commit(e.currentTarget.value);
+      }}
+    />
+  );
+}
 
 const SET_TABS: {
   key: SetTab;
@@ -314,7 +378,13 @@ function VoiceInputSection() {
               </div>
               {status && (
                 <span className={"text-[12px] px-2 py-1 rounded-full " + (status.supported ? "bg-green-50 text-green-700" : "bg-red-50 text-red-600")}>
-                  {status.supported ? `● ${t("settings.voice_compatible")}` : t("settings.voice_unsupported")}
+                  {status.supported ? (
+                    <>
+                      <Icon name="check" size={11} className="align-middle" /> {t("settings.voice_compatible")}
+                    </>
+                  ) : (
+                    t("settings.voice_unsupported")
+                  )}
                 </span>
               )}
             </div>
@@ -368,7 +438,11 @@ function VoiceInputSection() {
                   {ready ? t("settings.voice_mic_test_ready") : t("settings.voice_mic_test_pending")}
                 </div>
               </div>
-              {ready && <span className="text-[12px] px-2 py-1 rounded-full bg-green-50 text-green-700">● {t("settings.voice_ready_badge")}</span>}
+              {ready && (
+                <span className="text-[12px] px-2 py-1 rounded-full bg-green-50 text-green-700">
+                  <Icon name="check" size={11} className="align-middle" /> {t("settings.voice_ready_badge")}
+                </span>
+              )}
               <button className={BTN_BORDERED} disabled={!status?.supported || !status?.model_verified || phase === "transcribing"} onClick={() => void toggleTest()}>
                 {status?.recording
                   ? t("settings.voice_stop_check")
@@ -692,26 +766,24 @@ function TokenSavingsCard() {
       <div className="mt-3 flex items-center gap-5">
         <label className="flex items-center gap-2.5">
           <span className="text-[13px] text-ink">{t("settings.pdf_max_pages")}</span>
-          <input
-            type="number"
+          <NumberField
+            value={pdf.pdf_max_pages}
             min={1}
             max={100}
-            value={pdf.pdf_max_pages}
-            data-testid="pdf-max-pages"
-            className="w-16 px-2 py-1.5 rounded-lg border border-line bg-paper text-[13px] text-ink outline-none focus:border-accent"
-            onChange={(e) => save({ pdf_max_pages: Math.max(1, Math.min(Number(e.target.value) || 20, 100)) })}
+            testId="pdf-max-pages"
+            className={`w-16 ${NUM_INPUT}`}
+            onCommit={(n) => save({ pdf_max_pages: n })}
           />
         </label>
         <label className="flex items-center gap-2.5">
           <span className="text-[13px] text-ink">{t("settings.pdf_max_size")}</span>
-          <input
-            type="number"
+          <NumberField
+            value={pdf.pdf_max_mb}
             min={1}
             max={10}
-            value={pdf.pdf_max_mb}
-            data-testid="pdf-max-mb"
-            className="w-16 px-2 py-1.5 rounded-lg border border-line bg-paper text-[13px] text-ink outline-none focus:border-accent"
-            onChange={(e) => save({ pdf_max_mb: Math.max(1, Math.min(Number(e.target.value) || 10, 10)) })}
+            testId="pdf-max-mb"
+            className={`w-16 ${NUM_INPUT}`}
+            onCommit={(n) => save({ pdf_max_mb: n })}
           />
           <span className="text-[13px] text-muted">MB</span>
         </label>
@@ -770,40 +842,26 @@ function CompactionCard() {
       <div className="mt-3 flex items-center gap-5 flex-wrap">
         <label className="flex items-center gap-2.5">
           <span className="text-[13px] text-ink">{t("settings.compaction_at")}</span>
-          <input
-            type="number"
+          <NumberField
+            value={Math.round(cfg.compaction_threshold_pct * 100)}
             min={10}
             max={95}
-            value={Math.round(cfg.compaction_threshold_pct * 100)}
-            data-testid="compaction-threshold"
-            className="w-16 px-2 py-1.5 rounded-lg border border-line bg-paper text-[13px] text-ink outline-none focus:border-accent"
-            onChange={(e) =>
-              save({
-                compaction_threshold_pct:
-                  Math.max(10, Math.min(Number(e.target.value) || 80, 95)) / 100,
-              })
-            }
+            testId="compaction-threshold"
+            className={`w-16 ${NUM_INPUT}`}
+            onCommit={(n) => save({ compaction_threshold_pct: n / 100 })}
           />
           <span className="text-[13px] text-muted">{t("settings.compaction_pct_suffix")}</span>
         </label>
         <label className="flex items-center gap-2.5">
           <span className="text-[13px] text-ink">{t("settings.compaction_or_at")}</span>
-          <input
-            type="number"
+          <NumberField
+            value={cfg.compaction_cap_tokens}
             min={10_000}
             max={2_000_000}
             step={10_000}
-            value={cfg.compaction_cap_tokens}
-            data-testid="compaction-cap"
-            className="w-28 px-2 py-1.5 rounded-lg border border-line bg-paper text-[13px] text-ink outline-none focus:border-accent"
-            onChange={(e) =>
-              save({
-                compaction_cap_tokens: Math.max(
-                  10_000,
-                  Math.min(Number(e.target.value) || 250_000, 2_000_000),
-                ),
-              })
-            }
+            testId="compaction-cap"
+            className={`w-28 ${NUM_INPUT}`}
+            onCommit={(n) => save({ compaction_cap_tokens: n })}
           />
           <span className="text-[13px] text-muted">{t("settings.compaction_tokens_suffix")}</span>
         </label>
@@ -952,10 +1010,10 @@ function SidebarCard() {
       .catch(() => setPeek(5));
   }, []);
 
+  // Range clamping lives in NumberField now, so this is a plain persist.
   const save = async (n: number) => {
-    const clamped = Math.max(1, Math.min(n || 5, 50));
-    setPeek(clamped);
-    await setSessionsPeek(clamped);
+    setPeek(n);
+    await setSessionsPeek(n);
   };
 
   if (peek === null) return null;
@@ -964,13 +1022,13 @@ function SidebarCard() {
       <div className={FIELD_LABEL}>{t("settings.sidebar_card_title")}</div>
       <label className="flex items-center gap-3 mt-2.5">
         <span className="text-[13px] text-ink">{t("settings.sidebar_per_coworker")}</span>
-        <input
-          type="number"
+        <NumberField
+          value={peek}
           min={1}
           max={50}
-          value={peek}
-          className="w-16 px-2 py-1.5 rounded-lg border border-line bg-paper text-[13px] text-ink outline-none focus:border-accent"
-          onChange={(e) => save(Number(e.target.value))}
+          className={`w-16 ${NUM_INPUT}`}
+          testId="sidebar-peek"
+          onCommit={(n) => save(n)}
         />
       </label>
       <div className={FIELD_HELP}>

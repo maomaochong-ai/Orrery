@@ -70,6 +70,8 @@
   .dchev{ transition:transform .15s; display:inline-block; color:var(--faint); }
   .x{ color:var(--faint); font-size:15px; line-height:1; } .x:hover{ color:var(--danger); }
   input[type="checkbox"]{ accent-color:var(--accent); width:15px; height:15px; }
+  /* inline Iconify glyphs: size from width/height attrs, colour from currentColor */
+  .svg-ico{display:inline-block;vertical-align:-0.125em;flex:none}
 </style>
 </head>
 <body class="font-sans text-[13.5px]">
@@ -84,7 +86,7 @@
     <button data-view="hubspot" class="view-tab px-3 py-1 rounded-md font-medium">HubSpot</button>
     <button data-view="teams" class="view-tab px-3 py-1 rounded-md font-medium">Teams</button>
   </div>
-  <button id="themeBtn" class="ml-auto px-2.5 py-1 rounded-md bg-paper">◐</button>
+  <button id="themeBtn" class="ml-auto px-2.5 py-1 rounded-md bg-paper"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9.5 14C11.1569 14 12.5 15.3431 12.5 17C12.5 18.6568 11.1569 20 9.5 20C7.84315 20 6.5 18.6568 6.5 17C6.5 15.3431 7.84315 14 9.5 14Z"/><path d="M14.5 3.99998C12.8431 3.99998 11.5 5.34312 11.5 6.99998C11.5 8.65683 12.8431 9.99998 14.5 9.99998C16.1569 9.99998 17.5 8.65683 17.5 6.99998C17.5 5.34312 16.1569 3.99998 14.5 3.99998Z"/><path stroke-linecap="round" d="M15 16.9585L22 16.9585"/><path stroke-linecap="round" d="M9 6.9585L2 6.9585"/><path stroke-linecap="round" d="M2 16.9585L4 16.9585"/><path stroke-linecap="round" d="M22 6.9585L20 6.9585"/></g></svg></button>
 </div>
 
 <div class="flex" style="height:calc(100vh - 44px)">
@@ -92,17 +94,17 @@
   <!-- app sidebar (abbreviated, real width) -->
   <aside class="w-[264px] shrink-0 bg-panel border-r border-line flex flex-col">
     <div class="px-3.5 pt-3.5 pb-2 flex items-center gap-2">
-      <div class="w-6 h-6 rounded-md bg-accent/15 grid place-items-center text-accent">✓</div>
+      <div class="w-6 h-6 rounded-md bg-accent/15 grid place-items-center text-accent"><svg width="16px" height="16px" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M22.20 12.00 L14.56 13.48 L17.10 20.83 L12.00 14.96 L6.90 20.83 L9.44 13.48 L1.80 12.00 L9.44 10.52 L6.90 3.17 L12.00 9.04 L17.10 3.17 L14.56 10.52 Z"/></svg></div>
       <div class="font-semibold tracking-tight">OpenCoworker</div>
     </div>
-    <div class="px-3 pb-2"><button class="w-full px-3 py-2 rounded-lg bg-accent text-white text-[13px] font-medium text-left">＋ New session</button></div>
+    <div class="px-3 pb-2"><button class="w-full px-3 py-2 rounded-lg bg-accent text-white text-[13px] font-medium text-left"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path d="M4 12L20 12"/><path d="M12.0204 4L12.0205 20.0003"/></g></svg> New session</button></div>
     <div class="flex-1 overflow-y-auto px-2.5 mt-2 space-y-0.5 text-[13px]">
       <div class="px-1.5 text-[10.5px] uppercase tracking-[0.07em] text-faint font-semibold mb-1">Recent</div>
       <button class="w-full px-2 py-2 rounded-lg hover:bg-paper text-left">hi<span class="block text-[11px] text-muted">Coworker</span></button>
       <button class="w-full px-2 py-2 rounded-lg hover:bg-paper text-left">Q1 sales analysis<span class="block text-[11px] text-muted">Coworker</span></button>
     </div>
     <div class="px-2.5 py-2 border-t border-line">
-      <button class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg bg-paper text-[13px] font-medium">⌘ Integrations</button>
+      <button class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg bg-paper text-[13px] font-medium"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" d="M12 15.1082V20.1498C12 21.2635 11.0955 22.1875 10.0128 21.9673C5.44193 21.0381 2 16.9659 2 12.0832C2 6.51441 6.47715 2 12 2C17.5228 2 22 6.51441 22 12.0832C22 16.0743 19.7003 19.5239 16.3641 21.1581"/><path stroke-linejoin="round" d="M9 11.8C9 11.3582 9.35817 11 9.8 11H14.2C14.6418 11 15 11.3582 15 11.8V12C15 13.6569 13.6569 15 12 15C10.3431 15 9 13.6569 9 12V11.8Z"/><path stroke-linecap="round" d="M13.5 11V9"/><path stroke-linecap="round" d="M10.5 11V9"/></g></svg> Integrations</button>
     </div>
   </aside>
 
@@ -128,62 +130,62 @@
         <div class="grp-h">Connected</div>
         <div class="grp">
           <button data-goto="slack" class="row w-full text-left hover:bg-paper/50" data-brand="slack">
-            <span class="badge">#</span>
+            <span class="badge"><svg width="18px" height="18px" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path fill="currentColor" d="M5.042 15.165a2.53 2.53 0 0 1-2.52 2.523A2.53 2.53 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52zm1.271 0a2.527 2.527 0 0 1 2.521-2.52a2.527 2.527 0 0 1 2.521 2.52v6.313A2.53 2.53 0 0 1 8.834 24a2.53 2.53 0 0 1-2.521-2.522zM8.834 5.042a2.53 2.53 0 0 1-2.521-2.52A2.53 2.53 0 0 1 8.834 0a2.53 2.53 0 0 1 2.521 2.522v2.52zm0 1.271a2.53 2.53 0 0 1 2.521 2.521a2.53 2.53 0 0 1-2.521 2.521H2.522A2.53 2.53 0 0 1 0 8.834a2.53 2.53 0 0 1 2.522-2.521zm10.122 2.521a2.53 2.53 0 0 1 2.522-2.521A2.53 2.53 0 0 1 24 8.834a2.53 2.53 0 0 1-2.522 2.521h-2.522zm-1.268 0a2.53 2.53 0 0 1-2.523 2.521a2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.53 2.53 0 0 1 2.523 2.522zm-2.523 10.122a2.53 2.53 0 0 1 2.523 2.522A2.53 2.53 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522zm0-1.268a2.527 2.527 0 0 1-2.52-2.523a2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.53 2.53 0 0 1-2.522 2.523z"/></svg></span>
             <span class="min-w-0 flex-1">
               <span class="font-medium">Slack</span>
               <span class="block text-[12px] text-muted">2 workspaces · relay</span>
             </span>
             <span class="dot" style="background:var(--ok-dot)"></span>
-            <span class="chev">›</span>
+            <span class="chev"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5L15 12L9 19"/></svg></span>
           </button>
           <button data-goto="gmail" class="row w-full text-left hover:bg-paper/50" data-brand="gmail">
-            <span class="badge">✉</span>
+            <span class="badge"><svg width="18px" height="18px" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path fill="currentColor" d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64L12 9.548l6.545-4.91l1.528-1.145C21.69 2.28 24 3.434 24 5.457"/></svg></span>
             <span class="min-w-0 flex-1">
               <span class="font-medium">Gmail</span>
               <span class="block text-[12px] text-muted">2 accounts</span>
             </span>
             <span class="tag tag-warn">Reauthorize</span>
-            <span class="chev">›</span>
+            <span class="chev"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5L15 12L9 19"/></svg></span>
           </button>
           <button data-goto="hubspot" class="row w-full text-left hover:bg-paper/50" data-brand="hubspot">
-            <span class="badge">H</span>
+            <span class="badge"><svg width="18px" height="18px" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path fill="currentColor" d="M18.164 7.93V5.084a2.2 2.2 0 0 0 1.267-1.978v-.067A2.2 2.2 0 0 0 17.238.845h-.067a2.2 2.2 0 0 0-2.193 2.193v.067a2.2 2.2 0 0 0 1.252 1.973l.013.006v2.852a6.2 6.2 0 0 0-2.969 1.31l.012-.01l-7.828-6.095A2.497 2.497 0 1 0 4.3 4.656l-.012.006l7.697 5.991a6.2 6.2 0 0 0-1.038 3.446a6.2 6.2 0 0 0 1.147 3.607l-.013-.02l-2.342 2.343a2 2 0 0 0-.58-.095h-.002a2.033 2.033 0 1 0 2.033 2.033a2 2 0 0 0-.1-.595l.005.014l2.317-2.317a6.247 6.247 0 1 0 4.782-11.134l-.036-.005zm-.964 9.378a3.206 3.206 0 1 1 3.215-3.207v.002a3.206 3.206 0 0 1-3.207 3.207z"/></svg></span>
             <span class="min-w-0 flex-1">
               <span class="font-medium">HubSpot</span>
               <span class="block text-[12px] text-muted">2 accounts · writes ask first</span>
             </span>
             <span class="dot" style="background:var(--ok-dot)"></span>
-            <span class="chev">›</span>
+            <span class="chev"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5L15 12L9 19"/></svg></span>
           </button>
           <button class="row w-full text-left hover:bg-paper/50" data-brand="browser">
-            <span class="badge">◍</span>
+            <span class="badge"><svg width="18px" height="18px" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 12C22 13.3132 21.7413 14.6136 21.2388 15.8268C20.7362 17.0401 19.9997 18.1425 19.0711 19.0711C18.1425 19.9997 17.0401 20.7362 15.8268 21.2388C14.6136 21.7413 13.3132 22 12 22C10.6868 22 9.38642 21.7413 8.17317 21.2388C6.95991 20.7362 5.85752 19.9997 4.92893 19.0711C4.00035 18.1425 3.26375 17.0401 2.7612 15.8268C2.25866 14.6136 2 13.3132 2 12C2 10.6868 2.25866 9.38642 2.76121 8.17316C3.26375 6.95991 4.00035 5.85752 4.92893 4.92893C5.85752 4.00035 6.95991 3.26375 8.17317 2.7612C9.38642 2.25866 10.6868 2 12 2C13.3132 2 14.6136 2.25866 15.8268 2.76121C17.0401 3.26375 18.1425 4.00035 19.0711 4.92893C19.9997 5.85752 20.7362 6.95991 21.2388 8.17317C21.7413 9.38642 22 10.6868 22 12L22 12Z"/><path d="M16 12C16 13.3132 15.8965 14.6136 15.6955 15.8268C15.4945 17.0401 15.1999 18.1425 14.8284 19.0711C14.457 19.9997 14.016 20.7362 13.5307 21.2388C13.0454 21.7413 12.5253 22 12 22C11.4747 22 10.9546 21.7413 10.4693 21.2388C9.98396 20.7362 9.54301 19.9997 9.17157 19.0711C8.80014 18.1425 8.5055 17.0401 8.30448 15.8268C8.10346 14.6136 8 13.3132 8 12C8 10.6868 8.10346 9.38642 8.30448 8.17316C8.5055 6.95991 8.80014 5.85752 9.17157 4.92893C9.54301 4.00035 9.98396 3.26375 10.4693 2.7612C10.9546 2.25866 11.4747 2 12 2C12.5253 2 13.0454 2.25866 13.5307 2.76121C14.016 3.26375 14.457 4.00035 14.8284 4.92893C15.1999 5.85752 15.4945 6.95991 15.6955 8.17317C15.8965 9.38642 16 10.6868 16 12L16 12Z"/><path stroke-linecap="round" d="M2 12H22"/></g></svg></span>
             <span class="min-w-0 flex-1">
               <span class="font-medium">Browser</span>
               <span class="block text-[12px] text-muted">Built in</span>
             </span>
             <span class="dot" style="background:var(--ok-dot)"></span>
-            <span class="chev">›</span>
+            <span class="chev"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5L15 12L9 19"/></svg></span>
           </button>
         </div>
 
         <div class="grp-h">Available</div>
         <div class="grp">
           <div class="row" data-brand="teams">
-            <span class="badge">T</span>
+            <span class="badge"><svg width="18px" height="18px" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path fill="currentColor" d="M20.625 8.127q-.55 0-1.025-.205t-.832-.563t-.563-.832T18 5.502q0-.54.205-1.02t.563-.837q.357-.358.832-.563q.474-.205 1.025-.205q.54 0 1.02.205t.837.563q.358.357.563.837t.205 1.02q0 .55-.205 1.025t-.563.832q-.357.358-.837.563t-1.02.205m0-3.75q-.469 0-.797.328t-.328.797t.328.797t.797.328t.797-.328t.328-.797t-.328-.797t-.797-.328M24 10.002v5.578q0 .774-.293 1.46t-.803 1.194q-.51.51-1.195.803q-.686.293-1.459.293q-.445 0-.908-.105q-.463-.106-.85-.329q-.293.95-.855 1.729t-1.319 1.336t-1.67.861t-1.898.305q-1.148 0-2.162-.398q-1.014-.399-1.805-1.102t-1.312-1.664t-.674-2.086h-5.8q-.411 0-.704-.293T0 16.881V6.873q0-.41.293-.703t.703-.293h8.59q-.34-.715-.34-1.5q0-.727.275-1.365q.276-.639.75-1.114q.475-.474 1.114-.75q.638-.275 1.365-.275t1.365.275t1.114.75q.474.475.75 1.114q.275.638.275 1.365t-.275 1.365q-.276.639-.75 1.113q-.475.475-1.114.75q-.638.276-1.365.276q-.188 0-.375-.024q-.188-.023-.375-.058v1.078h10.875q.469 0 .797.328t.328.797M12.75 2.373q-.41 0-.78.158q-.368.158-.638.434q-.27.275-.428.639q-.158.363-.158.773t.158.78q.159.368.428.638q.27.27.639.428t.779.158t.773-.158q.364-.159.64-.428q.274-.27.433-.639t.158-.779t-.158-.773q-.159-.364-.434-.64q-.275-.275-.639-.433q-.363-.158-.773-.158M6.937 9.814h2.25V7.94H2.814v1.875h2.25v6h1.875zm10.313 7.313v-6.75H12v6.504q0 .41-.293.703t-.703.293H8.309q.152.809.556 1.5q.405.691.985 1.19q.58.497 1.318.779q.738.281 1.582.281q.926 0 1.746-.352q.82-.351 1.436-.966q.615-.616.966-1.43q.352-.815.352-1.752m5.25-1.547v-5.203h-3.75v6.855q.305.305.691.452q.387.146.809.146q.469 0 .879-.176q.41-.175.715-.48q.304-.305.48-.715t.176-.879"/></svg></span>
             <span class="min-w-0 flex-1 font-medium">Microsoft Teams</span>
             <button data-goto="teams" class="pill pill-quiet">Connect</button>
           </div>
           <div class="row" data-brand="telegram">
-            <span class="badge">✈</span>
+            <span class="badge"><svg width="18px" height="18px" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path fill="currentColor" d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12a12 12 0 0 0 12-12A12 12 0 0 0 12 0zm4.962 7.224c.1-.002.321.023.465.14a.5.5 0 0 1 .171.325c.016.093.036.306.02.472c-.18 1.898-.962 6.502-1.36 8.627c-.168.9-.499 1.201-.82 1.23c-.696.065-1.225-.46-1.9-.902c-1.056-.693-1.653-1.124-2.678-1.8c-1.185-.78-.417-1.21.258-1.91c.177-.184 3.247-2.977 3.307-3.23c.007-.032.014-.15-.056-.212s-.174-.041-.249-.024q-.159.037-5.061 3.345q-.72.495-1.302.48c-.428-.008-1.252-.241-1.865-.44c-.752-.245-1.349-.374-1.297-.789q.04-.324.893-.663q5.247-2.286 6.998-3.014c3.332-1.386 4.025-1.627 4.476-1.635"/></svg></span>
             <span class="min-w-0 flex-1 font-medium">Telegram</span>
             <button class="pill pill-quiet">Connect</button>
           </div>
           <div class="row" data-brand="github">
-            <span class="badge">◆</span>
+            <span class="badge"><svg width="18px" height="18px" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12c0 5.303 3.438 9.8 8.205 11.385c.6.113.82-.258.82-.577c0-.285-.01-1.04-.015-2.04c-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729c1.205.084 1.838 1.236 1.838 1.236c1.07 1.835 2.809 1.305 3.495.998c.108-.776.417-1.305.76-1.605c-2.665-.3-5.466-1.332-5.466-5.93c0-1.31.465-2.38 1.235-3.22c-.135-.303-.54-1.523.105-3.176c0 0 1.005-.322 3.3 1.23c.96-.267 1.98-.399 3-.405c1.02.006 2.04.138 3 .405c2.28-1.552 3.285-1.23 3.285-1.23c.645 1.653.24 2.873.12 3.176c.765.84 1.23 1.91 1.23 3.22c0 4.61-2.805 5.625-5.475 5.92c.42.36.81 1.096.81 2.22c0 1.606-.015 2.896-.015 3.286c0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></span>
             <span class="min-w-0 flex-1 font-medium">GitHub</span>
             <button class="pill pill-quiet">Connect</button>
           </div>
           <div class="row" data-brand="linear">
-            <span class="badge">L</span>
+            <span class="badge"><svg width="18px" height="18px" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path fill="currentColor" d="M2.886 4.18A11.98 11.98 0 0 1 11.99 0C18.624 0 24 5.376 24 12.009c0 3.64-1.62 6.903-4.18 9.105L2.887 4.18ZM1.817 5.626l16.556 16.556q-.787.496-1.65.866L.951 7.277q.371-.863.866-1.65ZM.322 9.163l14.515 14.515q-1.066.26-2.195.322L0 11.358a12 12 0 0 1 .322-2.195m-.17 4.862l9.823 9.824a12.02 12.02 0 0 1-9.824-9.824Z"/></svg></span>
             <span class="min-w-0 flex-1 font-medium">Linear</span>
             <button class="pill pill-quiet">Connect</button>
           </div>
@@ -201,16 +203,16 @@
 
       <!-- ============ B · SLACK ============ -->
       <section id="v-slack" class="hidden" data-brand="slack">
-        <button data-goto="list" class="text-[13px] text-accent mb-3">‹ Connectors</button>
+        <button data-goto="list" class="text-[13px] text-accent mb-3"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 5L9 12L15 19"/></svg> Connectors</button>
         <div class="flex items-center gap-3.5">
-          <span class="badge" style="width:44px;height:44px;font-size:19px;border-radius:10px">#</span>
+          <span class="badge" style="width:44px;height:44px;font-size:19px;border-radius:10px"><svg width="26px" height="26px" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path fill="currentColor" d="M5.042 15.165a2.53 2.53 0 0 1-2.52 2.523A2.53 2.53 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52zm1.271 0a2.527 2.527 0 0 1 2.521-2.52a2.527 2.527 0 0 1 2.521 2.52v6.313A2.53 2.53 0 0 1 8.834 24a2.53 2.53 0 0 1-2.521-2.522zM8.834 5.042a2.53 2.53 0 0 1-2.521-2.52A2.53 2.53 0 0 1 8.834 0a2.53 2.53 0 0 1 2.521 2.522v2.52zm0 1.271a2.53 2.53 0 0 1 2.521 2.521a2.53 2.53 0 0 1-2.521 2.521H2.522A2.53 2.53 0 0 1 0 8.834a2.53 2.53 0 0 1 2.522-2.521zm10.122 2.521a2.53 2.53 0 0 1 2.522-2.521A2.53 2.53 0 0 1 24 8.834a2.53 2.53 0 0 1-2.522 2.521h-2.522zm-1.268 0a2.53 2.53 0 0 1-2.523 2.521a2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.53 2.53 0 0 1 2.523 2.522zm-2.523 10.122a2.53 2.53 0 0 1 2.523 2.522A2.53 2.53 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522zm0-1.268a2.527 2.527 0 0 1-2.52-2.523a2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.53 2.53 0 0 1-2.522 2.523z"/></svg></span>
           <div class="min-w-0 flex-1">
             <h2 class="text-[22px] font-semibold tracking-tight leading-tight">Slack</h2>
             <div class="text-[12.5px] text-muted flex items-center gap-1.5">
               <span class="dot" style="background:var(--ok-dot)"></span> Live · relay · sign-in · tokens
             </div>
           </div>
-          <button data-modal="slack" class="pill pill-accent">＋ Add workspace</button>
+          <button data-modal="slack" class="pill pill-accent"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path d="M4 12L20 12"/><path d="M12.0204 4L12.0205 20.0003"/></g></svg> Add workspace</button>
         </div>
 
         <div class="grp-h">deeplearning.ai <span class="font-normal text-faint">· T05F1LGKR2X</span></div>
@@ -220,11 +222,11 @@
             <span class="flex flex-wrap gap-1.5 flex-1">
               <span class="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-full bg-paper text-[12.5px]">
                 <span class="w-5 h-5 rounded-full bg-accentSoft text-accent grid place-items-center text-[9px] font-bold">RP</span>
-                Rohit Prasad <button class="x">×</button>
+                Rohit Prasad <button class="x"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path d="M19.0068 5L5.00684 19"/><path d="M19 19L5 5"/></g></svg></button>
               </span>
               <span class="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-full bg-paper text-[12.5px]">
                 <span class="w-5 h-5 rounded-full bg-accentSoft text-accent grid place-items-center text-[9px] font-bold">AN</span>
-                Andrew Ng <button class="x">×</button>
+                Andrew Ng <button class="x"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path d="M19.0068 5L5.00684 19"/><path d="M19 19L5 5"/></g></svg></button>
               </span>
             </span>
           </div>
@@ -236,13 +238,13 @@
             </span>
             <button class="pill pill-accent !py-1">Allow & deliver</button>
             <button class="pill pill-line !py-1">Allow</button>
-            <button class="x px-1">×</button>
+            <button class="x px-1"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path d="M19.0068 5L5.00684 19"/><path d="M19 19L5 5"/></g></svg></button>
           </div>
           <div class="row">
             <span class="text-[12.5px] text-muted w-24 shrink-0">Listening</span>
             <span class="min-w-0 flex-1 space-y-1">
-              <span class="flex items-center gap-2"><span class="font-medium">Ops · incident watch</span><span class="text-faint">←</span><span class="text-muted">#incidents</span><button class="x ml-auto">×</button></span>
-              <span class="flex items-center gap-2"><span class="font-medium">hi</span><span class="text-faint">←</span><span class="text-muted">#ocw-test · DMs</span><button class="x ml-auto">×</button></span>
+              <span class="flex items-center gap-2"><span class="font-medium">Ops · incident watch</span><span class="text-faint"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 5L9 12L15 19"/></svg></span><span class="text-muted">#incidents</span><button class="x ml-auto"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path d="M19.0068 5L5.00684 19"/><path d="M19 19L5 5"/></g></svg></button></span>
+              <span class="flex items-center gap-2"><span class="font-medium">hi</span><span class="text-faint"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 5L9 12L15 19"/></svg></span><span class="text-muted">#ocw-test · DMs</span><button class="x ml-auto"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path d="M19.0068 5L5.00684 19"/><path d="M19 19L5 5"/></g></svg></button></span>
             </span>
           </div>
           <div class="row">
@@ -262,7 +264,7 @@
         <div class="grp mt-6">
           <details>
             <summary class="row hover:bg-paper/50">
-              <span class="text-[12.5px] text-muted w-24 shrink-0 flex items-center gap-1.5"><span class="dchev">›</span> Tools</span>
+              <span class="text-[12.5px] text-muted w-24 shrink-0 flex items-center gap-1.5"><span class="dchev"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5L15 12L9 19"/></svg></span> Tools</span>
               <span class="min-w-0 flex-1 text-[12.5px] text-muted">2 of 2 enabled</span>
             </summary>
             <label class="row">
@@ -283,37 +285,37 @@
 
       <!-- ============ C · GMAIL ============ -->
       <section id="v-gmail" class="hidden" data-brand="gmail">
-        <button data-goto="list" class="text-[13px] text-accent mb-3">‹ Connectors</button>
+        <button data-goto="list" class="text-[13px] text-accent mb-3"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 5L9 12L15 19"/></svg> Connectors</button>
         <div class="flex items-center gap-3.5">
-          <span class="badge" style="width:44px;height:44px;font-size:19px;border-radius:10px">✉</span>
+          <span class="badge" style="width:44px;height:44px;font-size:19px;border-radius:10px"><svg width="26px" height="26px" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path fill="currentColor" d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64L12 9.548l6.545-4.91l1.528-1.145C21.69 2.28 24 3.434 24 5.457"/></svg></span>
           <div class="min-w-0 flex-1">
             <h2 class="text-[22px] font-semibold tracking-tight leading-tight">Gmail</h2>
             <div class="text-[12.5px] text-muted flex items-center gap-1.5">
               <span class="dot bg-warnInk"></span> team@dl.ai needs reauthorizing
             </div>
           </div>
-          <button class="pill pill-accent">＋ Add account</button>
+          <button class="pill pill-accent"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path d="M4 12L20 12"/><path d="M12.0204 4L12.0205 20.0003"/></g></svg> Add account</button>
         </div>
 
         <div class="grp-h">Accounts</div>
         <div class="grp">
           <div class="row">
-            <span class="badge-sm">✉</span>
+            <span class="badge-sm"><svg width="13px" height="13px" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path fill="currentColor" d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64L12 9.548l6.545-4.91l1.528-1.145C21.69 2.28 24 3.434 24 5.457"/></svg></span>
             <span class="min-w-0 flex-1">
               <span class="font-medium">rohit@dl.ai</span> <span class="tag tag-accent ml-1">Default</span>
               <span class="block text-[12px] text-muted">Read · draft · send</span>
             </span>
             <span class="dot" style="background:var(--ok-dot)"></span>
-            <button class="x px-1" title="Disconnect">×</button>
+            <button class="x px-1" title="Disconnect"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path d="M19.0068 5L5.00684 19"/><path d="M19 19L5 5"/></g></svg></button>
           </div>
           <div class="row">
-            <span class="badge-sm">✉</span>
+            <span class="badge-sm"><svg width="13px" height="13px" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path fill="currentColor" d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64L12 9.548l6.545-4.91l1.528-1.145C21.69 2.28 24 3.434 24 5.457"/></svg></span>
             <span class="min-w-0 flex-1">
               <span class="font-medium">team@dl.ai</span>
               <span class="block text-[12px] text-warnInk">Google revoked access — sign in again</span>
             </span>
             <button class="pill pill-accent !py-1">Reauthorize</button>
-            <button class="x px-1" title="Disconnect">×</button>
+            <button class="x px-1" title="Disconnect"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path d="M19.0068 5L5.00684 19"/><path d="M19 19L5 5"/></g></svg></button>
           </div>
         </div>
         <div class="foot">Agents use the Default account unless a session picks another. Every tool call shows the account it ran as.</div>
@@ -323,15 +325,15 @@
           <div class="row">
             <span class="text-[12.5px] text-muted w-24 shrink-0">Senders</span>
             <span class="min-w-0 flex-1 flex flex-wrap items-center gap-1.5">
-              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-paper text-[12px] font-mono">finance@dl.ai <button class="x">×</button></span>
-              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-paper text-[12px] font-mono">@payroll.dl.ai <button class="x">×</button></span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-paper text-[12px] font-mono">finance@dl.ai <button class="x"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path d="M19.0068 5L5.00684 19"/><path d="M19 19L5 5"/></g></svg></button></span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-paper text-[12px] font-mono">@payroll.dl.ai <button class="x"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path d="M19.0068 5L5.00684 19"/><path d="M19 19L5 5"/></g></svg></button></span>
               <button class="text-[12px] text-accent">+ Add</button>
             </span>
           </div>
           <div class="row">
             <span class="text-[12.5px] text-muted w-24 shrink-0">Labels</span>
             <span class="min-w-0 flex-1 flex flex-wrap items-center gap-1.5">
-              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-paper text-[12px]">Confidential <button class="x">×</button></span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-paper text-[12px]">Confidential <button class="x"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path d="M19.0068 5L5.00684 19"/><path d="M19 19L5 5"/></g></svg></button></span>
               <button class="text-[12px] text-accent">+ Add</button>
             </span>
           </div>
@@ -341,7 +343,7 @@
         <div class="grp mt-6">
           <details>
             <summary class="row hover:bg-paper/50">
-              <span class="text-[12.5px] text-muted w-24 shrink-0 flex items-center gap-1.5"><span class="dchev">›</span> Tools</span>
+              <span class="text-[12.5px] text-muted w-24 shrink-0 flex items-center gap-1.5"><span class="dchev"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5L15 12L9 19"/></svg></span> Tools</span>
               <span class="min-w-0 flex-1 text-[12.5px] text-muted">3 of 4 enabled</span>
             </summary>
             <label class="row">
@@ -370,37 +372,37 @@
 
       <!-- ============ D · HUBSPOT ============ -->
       <section id="v-hubspot" class="hidden" data-brand="hubspot">
-        <button data-goto="list" class="text-[13px] text-accent mb-3">‹ Connectors</button>
+        <button data-goto="list" class="text-[13px] text-accent mb-3"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 5L9 12L15 19"/></svg> Connectors</button>
         <div class="flex items-center gap-3.5">
-          <span class="badge" style="width:44px;height:44px;font-size:19px;border-radius:10px">H</span>
+          <span class="badge" style="width:44px;height:44px;font-size:19px;border-radius:10px"><svg width="26px" height="26px" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path fill="currentColor" d="M18.164 7.93V5.084a2.2 2.2 0 0 0 1.267-1.978v-.067A2.2 2.2 0 0 0 17.238.845h-.067a2.2 2.2 0 0 0-2.193 2.193v.067a2.2 2.2 0 0 0 1.252 1.973l.013.006v2.852a6.2 6.2 0 0 0-2.969 1.31l.012-.01l-7.828-6.095A2.497 2.497 0 1 0 4.3 4.656l-.012.006l7.697 5.991a6.2 6.2 0 0 0-1.038 3.446a6.2 6.2 0 0 0 1.147 3.607l-.013-.02l-2.342 2.343a2 2 0 0 0-.58-.095h-.002a2.033 2.033 0 1 0 2.033 2.033a2 2 0 0 0-.1-.595l.005.014l2.317-2.317a6.247 6.247 0 1 0 4.782-11.134l-.036-.005zm-.964 9.378a3.206 3.206 0 1 1 3.215-3.207v.002a3.206 3.206 0 0 1-3.207 3.207z"/></svg></span>
           <div class="min-w-0 flex-1">
             <h2 class="text-[22px] font-semibold tracking-tight leading-tight">HubSpot</h2>
             <div class="text-[12.5px] text-muted flex items-center gap-1.5">
               <span class="dot" style="background:var(--ok-dot)"></span> Live · 2 accounts
             </div>
           </div>
-          <button data-modal="hubspot" class="pill pill-accent">＋ Add account</button>
+          <button data-modal="hubspot" class="pill pill-accent"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path d="M4 12L20 12"/><path d="M12.0204 4L12.0205 20.0003"/></g></svg> Add account</button>
         </div>
 
         <div class="grp-h">Accounts</div>
         <div class="grp">
           <div class="row">
-            <span class="badge-sm">H</span>
+            <span class="badge-sm"><svg width="13px" height="13px" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path fill="currentColor" d="M18.164 7.93V5.084a2.2 2.2 0 0 0 1.267-1.978v-.067A2.2 2.2 0 0 0 17.238.845h-.067a2.2 2.2 0 0 0-2.193 2.193v.067a2.2 2.2 0 0 0 1.252 1.973l.013.006v2.852a6.2 6.2 0 0 0-2.969 1.31l.012-.01l-7.828-6.095A2.497 2.497 0 1 0 4.3 4.656l-.012.006l7.697 5.991a6.2 6.2 0 0 0-1.038 3.446a6.2 6.2 0 0 0 1.147 3.607l-.013-.02l-2.342 2.343a2 2 0 0 0-.58-.095h-.002a2.033 2.033 0 1 0 2.033 2.033a2 2 0 0 0-.1-.595l.005.014l2.317-2.317a6.247 6.247 0 1 0 4.782-11.134l-.036-.005zm-.964 9.378a3.206 3.206 0 1 1 3.215-3.207v.002a3.206 3.206 0 0 1-3.207 3.207z"/></svg></span>
             <span class="min-w-0 flex-1">
               <span class="font-medium">DeepLearning.AI</span> <span class="tag tag-accent ml-1">Default</span>
               <span class="block text-[12px] text-muted">Sales Hub Pro · used 20m ago</span>
             </span>
             <span class="dot" style="background:var(--ok-dot)"></span>
-            <button class="x px-1" title="Disconnect">×</button>
+            <button class="x px-1" title="Disconnect"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path d="M19.0068 5L5.00684 19"/><path d="M19 19L5 5"/></g></svg></button>
           </div>
           <div class="row">
-            <span class="badge-sm">H</span>
+            <span class="badge-sm"><svg width="13px" height="13px" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path fill="currentColor" d="M18.164 7.93V5.084a2.2 2.2 0 0 0 1.267-1.978v-.067A2.2 2.2 0 0 0 17.238.845h-.067a2.2 2.2 0 0 0-2.193 2.193v.067a2.2 2.2 0 0 0 1.252 1.973l.013.006v2.852a6.2 6.2 0 0 0-2.969 1.31l.012-.01l-7.828-6.095A2.497 2.497 0 1 0 4.3 4.656l-.012.006l7.697 5.991a6.2 6.2 0 0 0-1.038 3.446a6.2 6.2 0 0 0 1.147 3.607l-.013-.02l-2.342 2.343a2 2 0 0 0-.58-.095h-.002a2.033 2.033 0 1 0 2.033 2.033a2 2 0 0 0-.1-.595l.005.014l2.317-2.317a6.247 6.247 0 1 0 4.782-11.134l-.036-.005zm-.964 9.378a3.206 3.206 0 1 1 3.215-3.207v.002a3.206 3.206 0 0 1-3.207 3.207z"/></svg></span>
             <span class="min-w-0 flex-1">
               <span class="font-medium">DLAI Sandbox</span> <span class="tag tag-warn ml-1">Sandbox</span>
               <span class="block text-[12px] text-muted">Writes skip approval here</span>
             </span>
             <span class="dot" style="background:var(--ok-dot)"></span>
-            <button class="x px-1" title="Disconnect">×</button>
+            <button class="x px-1" title="Disconnect"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path d="M19.0068 5L5.00684 19"/><path d="M19 19L5 5"/></g></svg></button>
           </div>
         </div>
 
@@ -416,8 +418,8 @@
           <div class="row">
             <span class="text-[12.5px] text-muted w-28 shrink-0">Hidden fields</span>
             <span class="min-w-0 flex-1 flex flex-wrap items-center gap-1.5">
-              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-paper text-[12px] font-mono">salary <button class="x">×</button></span>
-              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-paper text-[12px] font-mono">ssn <button class="x">×</button></span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-paper text-[12px] font-mono">salary <button class="x"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path d="M19.0068 5L5.00684 19"/><path d="M19 19L5 5"/></g></svg></button></span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-paper text-[12px] font-mono">ssn <button class="x"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path d="M19.0068 5L5.00684 19"/><path d="M19 19L5 5"/></g></svg></button></span>
               <button class="text-[12px] text-accent">+ Add</button>
             </span>
             <span class="text-[12px] text-faint">never shown to models</span>
@@ -425,11 +427,11 @@
           <div class="row">
             <span class="text-[12.5px] text-muted w-28 shrink-0">Audit</span>
             <span class="min-w-0 flex-1 text-[12.5px]">Every call is logged with session, tool and record.</span>
-            <button class="text-[12.5px] text-accent">View activity ›</button>
+            <button class="text-[12.5px] text-accent">View activity <svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5L15 12L9 19"/></svg></button>
           </div>
           <details>
             <summary class="row hover:bg-paper/50">
-              <span class="text-[12.5px] text-muted w-28 shrink-0 flex items-center gap-1.5"><span class="dchev">›</span> Tools</span>
+              <span class="text-[12.5px] text-muted w-28 shrink-0 flex items-center gap-1.5"><span class="dchev"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5L15 12L9 19"/></svg></span> Tools</span>
               <span class="min-w-0 flex-1 text-[12.5px] text-muted">3 of 5 enabled</span>
             </summary>
             <label class="row">
@@ -465,16 +467,16 @@
 
       <!-- ============ E · TEAMS (corrected consent model) ============ -->
       <section id="v-teams" class="hidden" data-brand="teams">
-        <button data-goto="list" class="text-[13px] text-accent mb-3">‹ Connectors</button>
+        <button data-goto="list" class="text-[13px] text-accent mb-3"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 5L9 12L15 19"/></svg> Connectors</button>
         <div class="flex items-center gap-3.5">
-          <span class="badge" style="width:44px;height:44px;font-size:19px;border-radius:10px">T</span>
+          <span class="badge" style="width:44px;height:44px;font-size:19px;border-radius:10px"><svg width="26px" height="26px" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path fill="currentColor" d="M20.625 8.127q-.55 0-1.025-.205t-.832-.563t-.563-.832T18 5.502q0-.54.205-1.02t.563-.837q.357-.358.832-.563q.474-.205 1.025-.205q.54 0 1.02.205t.837.563q.358.357.563.837t.205 1.02q0 .55-.205 1.025t-.563.832q-.357.358-.837.563t-1.02.205m0-3.75q-.469 0-.797.328t-.328.797t.328.797t.797.328t.797-.328t.328-.797t-.328-.797t-.797-.328M24 10.002v5.578q0 .774-.293 1.46t-.803 1.194q-.51.51-1.195.803q-.686.293-1.459.293q-.445 0-.908-.105q-.463-.106-.85-.329q-.293.95-.855 1.729t-1.319 1.336t-1.67.861t-1.898.305q-1.148 0-2.162-.398q-1.014-.399-1.805-1.102t-1.312-1.664t-.674-2.086h-5.8q-.411 0-.704-.293T0 16.881V6.873q0-.41.293-.703t.703-.293h8.59q-.34-.715-.34-1.5q0-.727.275-1.365q.276-.639.75-1.114q.475-.474 1.114-.75q.638-.275 1.365-.275t1.365.275t1.114.75q.474.475.75 1.114q.275.638.275 1.365t-.275 1.365q-.276.639-.75 1.113q-.475.475-1.114.75q-.638.276-1.365.276q-.188 0-.375-.024q-.188-.023-.375-.058v1.078h10.875q.469 0 .797.328t.328.797M12.75 2.373q-.41 0-.78.158q-.368.158-.638.434q-.27.275-.428.639q-.158.363-.158.773t.158.78q.159.368.428.638q.27.27.639.428t.779.158t.773-.158q.364-.159.64-.428q.274-.27.433-.639t.158-.779t-.158-.773q-.159-.364-.434-.64q-.275-.275-.639-.433q-.363-.158-.773-.158M6.937 9.814h2.25V7.94H2.814v1.875h2.25v6h1.875zm10.313 7.313v-6.75H12v6.504q0 .41-.293.703t-.703.293H8.309q.152.809.556 1.5q.405.691.985 1.19q.58.497 1.318.779q.738.281 1.582.281q.926 0 1.746-.352q.82-.351 1.436-.966q.615-.616.966-1.43q.352-.815.352-1.752m5.25-1.547v-5.203h-3.75v6.855q.305.305.691.452q.387.146.809.146q.469 0 .879-.176q.41-.175.715-.48q.304-.305.48-.715t.176-.879"/></svg></span>
           <div class="min-w-0 flex-1">
             <h2 class="text-[22px] font-semibold tracking-tight leading-tight">Microsoft Teams <span class="tag tag-warn align-middle">Concept</span></h2>
             <div class="text-[12.5px] text-muted flex items-center gap-1.5">
               <span class="dot" style="background:var(--ok-dot)"></span> Live · 1 organization
             </div>
           </div>
-          <button class="pill pill-accent">＋ Add to Teams</button>
+          <button class="pill pill-accent"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path d="M4 12L20 12"/><path d="M12.0204 4L12.0205 20.0003"/></g></svg> Add to Teams</button>
         </div>
 
         <div class="grp-h">DeepLearning.AI <span class="font-normal text-faint">· tenant 72f9…4a1c</span></div>
@@ -484,13 +486,13 @@
             <span class="flex-1">
               <span class="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-full bg-paper text-[12.5px]">
                 <span class="w-5 h-5 rounded-full bg-accentSoft text-accent grid place-items-center text-[9px] font-bold">RP</span>
-                Rohit Prasad <button class="x">×</button>
+                Rohit Prasad <button class="x"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path d="M19.0068 5L5.00684 19"/><path d="M19 19L5 5"/></g></svg></button>
               </span>
             </span>
           </div>
           <div class="row">
             <span class="text-[12.5px] text-muted w-24 shrink-0">Listening</span>
-            <span class="min-w-0 flex-1 flex items-center gap-2"><span class="font-medium">hi</span><span class="text-faint">←</span><span class="text-muted">Chat with @ocw</span><button class="x ml-auto">×</button></span>
+            <span class="min-w-0 flex-1 flex items-center gap-2"><span class="font-medium">hi</span><span class="text-faint"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 5L9 12L15 19"/></svg></span><span class="text-muted">Chat with @ocw</span><button class="x ml-auto"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path d="M19.0068 5L5.00684 19"/><path d="M19 19L5 5"/></g></svg></button></span>
           </div>
           <div class="row">
             <span class="flex-1"></span>
@@ -525,9 +527,9 @@
 
 <div id="modal-slack" data-brand="slack" class="hidden fixed z-50 left-1/2 top-[16%] -translate-x-1/2 w-[480px] bg-panel rounded-2xl shadow-2xl" style="box-shadow:0 0 0 0.5px var(--line-strong), 0 24px 60px rgba(0,0,0,.25)">
   <div class="flex items-center gap-3 px-5 pt-5">
-    <span class="badge">#</span>
+    <span class="badge"><svg width="18px" height="18px" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path fill="currentColor" d="M5.042 15.165a2.53 2.53 0 0 1-2.52 2.523A2.53 2.53 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52zm1.271 0a2.527 2.527 0 0 1 2.521-2.52a2.527 2.527 0 0 1 2.521 2.52v6.313A2.53 2.53 0 0 1 8.834 24a2.53 2.53 0 0 1-2.521-2.522zM8.834 5.042a2.53 2.53 0 0 1-2.521-2.52A2.53 2.53 0 0 1 8.834 0a2.53 2.53 0 0 1 2.521 2.522v2.52zm0 1.271a2.53 2.53 0 0 1 2.521 2.521a2.53 2.53 0 0 1-2.521 2.521H2.522A2.53 2.53 0 0 1 0 8.834a2.53 2.53 0 0 1 2.522-2.521zm10.122 2.521a2.53 2.53 0 0 1 2.522-2.521A2.53 2.53 0 0 1 24 8.834a2.53 2.53 0 0 1-2.522 2.521h-2.522zm-1.268 0a2.53 2.53 0 0 1-2.523 2.521a2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.53 2.53 0 0 1 2.523 2.522zm-2.523 10.122a2.53 2.53 0 0 1 2.523 2.522A2.53 2.53 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522zm0-1.268a2.527 2.527 0 0 1-2.52-2.523a2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.53 2.53 0 0 1-2.522 2.523z"/></svg></span>
     <div class="flex-1 font-semibold text-[16px] tracking-tight">Add a workspace</div>
-    <button class="modal-close x text-[18px]">×</button>
+    <button class="modal-close x text-[18px]"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path d="M19.0068 5L5.00684 19"/><path d="M19 19L5 5"/></g></svg></button>
   </div>
   <div class="px-5 pt-4">
     <div class="inline-flex rounded-full p-0.5 bg-paper text-[12.5px] font-medium">
@@ -555,9 +557,9 @@
 
 <div id="modal-hubspot" data-brand="hubspot" class="hidden fixed z-50 left-1/2 top-[16%] -translate-x-1/2 w-[480px] bg-panel rounded-2xl" style="box-shadow:0 0 0 0.5px var(--line-strong), 0 24px 60px rgba(0,0,0,.25)">
   <div class="flex items-center gap-3 px-5 pt-5">
-    <span class="badge">H</span>
+    <span class="badge"><svg width="18px" height="18px" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path fill="currentColor" d="M18.164 7.93V5.084a2.2 2.2 0 0 0 1.267-1.978v-.067A2.2 2.2 0 0 0 17.238.845h-.067a2.2 2.2 0 0 0-2.193 2.193v.067a2.2 2.2 0 0 0 1.252 1.973l.013.006v2.852a6.2 6.2 0 0 0-2.969 1.31l.012-.01l-7.828-6.095A2.497 2.497 0 1 0 4.3 4.656l-.012.006l7.697 5.991a6.2 6.2 0 0 0-1.038 3.446a6.2 6.2 0 0 0 1.147 3.607l-.013-.02l-2.342 2.343a2 2 0 0 0-.58-.095h-.002a2.033 2.033 0 1 0 2.033 2.033a2 2 0 0 0-.1-.595l.005.014l2.317-2.317a6.247 6.247 0 1 0 4.782-11.134l-.036-.005zm-.964 9.378a3.206 3.206 0 1 1 3.215-3.207v.002a3.206 3.206 0 0 1-3.207 3.207z"/></svg></span>
     <div class="flex-1 font-semibold text-[16px] tracking-tight">Add a HubSpot account</div>
-    <button class="modal-close x text-[18px]">×</button>
+    <button class="modal-close x text-[18px]"><svg class="svg-ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path d="M19.0068 5L5.00684 19"/><path d="M19 19L5 5"/></g></svg></button>
   </div>
   <div class="px-5 pt-4">
     <div class="inline-flex rounded-full p-0.5 bg-paper text-[12.5px] font-medium">

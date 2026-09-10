@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Icon } from "./Icon";
+import { AppMark } from "./AppMark";
 import { getRecentWorkspaces, openWorkspace, type RecentWorkspace } from "../api";
 import { chooseFolder } from "../tauri";
 
@@ -41,7 +43,7 @@ export function FolderGate({ onChoose, onCancel, create }: Props) {
   return (
     <div className="gate-overlay">
       <div className="gate">
-        <div className="gate-mark">✦</div>
+        <div className="gate-mark"><AppMark size={28} /></div>
         <h2>{create ? t("sidebar.new_project") : t("folder_gate.choose_folder")}</h2>
         <p className="gate-sub">
           {create
@@ -72,7 +74,7 @@ export function FolderGate({ onChoose, onCancel, create }: Props) {
             <div className="gate-recents">
               {recents.map((w) => (
                 <div className="gate-recent" key={w.path} onClick={() => open(w.path)} title={w.path}>
-                  <span className="folder">📁 {w.name}</span>
+                  <span className="folder"><Icon name="folder" size={12} /> {w.name}</span>
                   <span className="dim">{w.path}</span>
                 </div>
               ))}

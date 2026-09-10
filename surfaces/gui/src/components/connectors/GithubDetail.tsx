@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Icon } from "../Icon";
 import {
   disallowUser,
   disconnectGithubInstallation,
@@ -323,7 +324,7 @@ function ListeningRows({ subs, onChanged }: { subs: Subscription[]; onChanged: (
             <span className="font-medium truncate" title={s.session_id}>
               {s.session_title || s.session_id}
             </span>
-            <span className="text-faint">←</span>
+            <Icon name="arrowLeft" size={14} className="text-faint" />
             <span className="text-muted truncate" title={s.channel}>
               {s.channel.replace(/^github:/, "")}
             </span>

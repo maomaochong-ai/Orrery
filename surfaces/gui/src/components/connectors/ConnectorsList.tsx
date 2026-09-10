@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Icon } from "../Icon";
 import { type CloudStatus, type Connector, type McpServer, type SlackStatus } from "../../api";
 import { ConnectorBadge } from "../../connectors/ConnectorIcon";
 import { AddConnectionModal } from "./AddConnectionModal";
@@ -182,19 +183,19 @@ function healthChip(c: Connector, slack: SlackStatus | null, t: (k: string, opts
   // surface in the list, never one click deep. Named honestly per layer; we
   // never claim "Slack↔cloud down" (the desktop can't see that leg).
   if (c.name === "slack" && c.mode === "relay" && slack) {
-    if (!slack.signed_in) return <span className={CHIP_WARN}>{"● " + t("connector.sign_in_needed")}</span>;
-    if (slack.relay.state === "offline") return <span className={CHIP_OFF}>{"● " + t("connector.offline")}</span>;
+    if (!slack.signed_in) return <span className={CHIP_WARN}><span className="dot" /> {t("connector.sign_in_needed")}</span>;
+    if (slack.relay.state === "offline") return <span className={CHIP_OFF}><span className="dot" /> {t("connector.offline")}</span>;
     if (slack.relay.state === "reconnecting")
-      return <span className={CHIP_WARN}>{"● " + t("connector.reconnecting")}</span>;
+      return <span className={CHIP_WARN}><span className="dot" /> {t("connector.reconnecting")}</span>;
     if (Object.values(slack.teams).some((tm) => !tm.token_ok))
-      return <span className={CHIP_WARN}>{"⚠ " + t("connector.token")}</span>;
-    return <span className={CHIP_OK}>{"● " + t("connector.ready")}</span>;
+      return <span className={CHIP_WARN}><Icon name="warning" size={11} /> {t("connector.token")}</span>;
+    return <span className={CHIP_OK}><span className="dot" /> {t("connector.ready")}</span>;
   }
   // ONE healthy word (owner call 2026-08-30): Live-vs-Ready distinguished the
   // plumbing (standing socket vs on-demand), not anything the user would DO
   // differently — and MCP's "Live" wasn't heartbeat-monitored anyway. The
   // runtime difference shows where it matters: the problem chips above
   // (Reconnecting / Offline / Needs sign-in / Error) are per-transport honest.
-  return <span className={CHIP_OK}>{"● " + t("connector.ready")}</span>;
+  return <span className={CHIP_OK}><span className="dot" /> {t("connector.ready")}</span>;
 }
 

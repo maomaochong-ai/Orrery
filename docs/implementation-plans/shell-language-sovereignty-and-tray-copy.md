@@ -3,11 +3,17 @@
 > 主题模块：`shell`（Tauri v2 / Rust，`surfaces/gui/src-tauri`）
 > 依据：ADR 0001 决定 3 / 4 / 5 / 7 与落地清单 P0。
 > 状态：已实施（2026-09-09）
+>
+> **修订（2026-09-11，ADR 0003 改名后）**：本方案原先指定的产品名与托盘文案（`Open OpenWorker` /
+> `打开 OpenWorker`）已被**品牌改名取代**，本文件下方的文案表与目标条目已按新品牌更正。
+> 注意：“产品名不译”的旧规则已不适用 —— 现在的口径是**一个语言一个官方拼写**
+> （en `Orrery` / zh `仪象台`），**两者不是互译关系，也都不做机器翻译**（见 ADR 0003）。
+> 实现以 `surfaces/gui/src-tauri/src/shell_i18n.rs` 为准。
 
 ## 目标
 
 1. `desktop.json` 成为语言偏好的唯一事实来源（SoT），字段 `lang` ∈ {`en`, `zh`}，缺省即"未显式选择"，生效语言回退默认 `zh`。
-2. 托盘菜单 3 项文案（Open OpenWorker / Settings / Quit）按生效语言构建；运行时切换语言后即时重建，不重启生效。
+2. 托盘菜单 3 项文案（en：Open Orrery / Settings / Quit；zh：打开仪象台 / 设置 / 退出）按生效语言构建；运行时切换语言后即时重建，不重启生效。
 3. 既有 `keep_awake` 字段与新增 `lang` 字段共存：偏好文件读写从"整文件覆写"升级为"读-改-合并写"。
 4. 新增 Shell 侧单元测试：语言规范化、键表中英对称、偏好文件合并。
 
@@ -29,15 +35,16 @@ pub const DEFAULT_LANG: &str = "zh";        // 中文为主，产品默认
 pub fn is_supported(lang: &str) -> bool
 pub fn normalize(lang: &str) -> &'static str   // 不支持的输入回退 DEFAULT_LANG
 
-pub enum CopyKey { TrayOpen, TraySettings, TrayQuit }   // 托盘 3 项
+pub enum CopyKey { ProductName, TrayOpen, TraySettings, TrayQuit }   // 产品名 + 托盘 3 项
 pub fn label(lang: &str, key: CopyKey) -> &'static str
 ```
 
-文案表（产品名 OpenWorker 为品牌名，不译）：
+文案表（产品名按语言取官方拼写，en `Orrery` / zh `仪象台`，两者非互译关系、均不机器翻译）：
 
 | CopyKey | en | zh |
 | --- | --- | --- |
-| TrayOpen | Open OpenWorker | 打开 OpenWorker |
+| TrayOpen | Open Orrery | 打开仪象台 |
+| ProductName | Orrery | 仪象台 |
 | TraySettings | Settings | 设置 |
 | TrayQuit | Quit | 退出 |
 
@@ -86,7 +93,7 @@ Renderer 借此区分"需一次性迁移旧 localStorage 选择"与"直接取默
 
 ## 手动验收
 
-1. macOS/Windows 启动：托盘菜单显示"打开 OpenWorker / 设置 / 退出"（默认中文，新装/未选择语言时）。
+1. macOS/Windows 启动：托盘菜单显示“打开仪象台 / 设置 / 退出”（默认中文，新装/未选择语言时）。
 2. 关闭窗口到托盘后重开：语言仍为设置值。
 3. `desktop.json` 无 `lang` 字段时删除并重启 → 回默认中文，`keep_awake` 不被覆写丢失。
 

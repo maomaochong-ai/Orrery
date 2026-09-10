@@ -322,7 +322,7 @@ export function PersonasTab({ onOpenPersona }: { onOpenPersona?: (id: string) =>
             )}
           </div>
           <div className="flex items-start gap-2 mt-3 text-[12px] text-muted leading-relaxed">
-            <span className="text-warnInk shrink-0">⚠</span>
+            <Icon name="warning" size={12} className="text-warnInk shrink-0" />
             <span>{t("personas.install_trust_note")}</span>
           </div>
         </div>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { Icon } from "../components/Icon";
 import type { TFunction } from "i18next";
 import {
   codexAuthStatus,
@@ -614,7 +615,7 @@ export function ProviderForm({
             className="text-muted underline decoration-line underline-offset-2 hover:text-ink"
             onClick={() => openExternal(KEY_HELP[sel].url)}
           >
-            {t("provider.create_key_at", { label: KEY_HELP[sel].label })} ↗
+            {t("provider.create_key_at", { label: KEY_HELP[sel].label })} <Icon name="externalLink" size={11} />
           </button>{" "}
           {t("provider.takes_a_minute")}
         </p>
@@ -626,7 +627,7 @@ export function ProviderForm({
             className="text-muted underline decoration-line underline-offset-2 hover:text-ink"
             onClick={() => openExternal("https://ollama.com/download")}
           >
-            {t("provider.install_ollama")} ↗
+            {t("provider.install_ollama")} <Icon name="externalLink" size={11} />
           </button>
         </p>
       )}
@@ -645,7 +646,7 @@ export function ProviderForm({
               onClick={() => ps.setShowEndpoint(true)}
               data-testid={`${tp}-endpoint-link`}
             >
-              {t("provider.custom_endpoint")} ⌄
+              {t("provider.custom_endpoint")} <Icon name="chevronDown" size={12} />
             </button>
           );
         return (

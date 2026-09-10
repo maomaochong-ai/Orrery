@@ -1,0 +1,7 @@
+<!-- The Orrery mark, generated from surfaces/gui/src/brand/mark.ts — do not hand-edit.
+     One shape, every surface: this file, the in-app component, the app icon and the tray icon.
+     Regenerate with `python3 scripts/gen_brand_assets.py`. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none">
+  <title>Orrery</title>
+  <path d="M22.20 12.00 Q20.16 12.92 14.47 13.43 Q16.88 18.61 17.10 20.83 Q15.28 19.53 12.00 14.86 Q8.72 19.53 6.90 20.83 Q7.12 18.61 9.53 13.43 Q3.84 12.92 1.80 12.00 Q3.84 11.08 9.53 10.57 Q7.12 5.39 6.90 3.17 Q8.72 4.47 12.00 9.14 Q15.28 4.47 17.10 3.17 Q16.88 5.39 14.47 10.57 Q20.16 11.08 22.20 12.00 Z" fill="currentColor"/>
+</svg>

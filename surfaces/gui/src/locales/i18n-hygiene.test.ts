@@ -4,6 +4,16 @@ import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { hasCjk, residualLatinTokens } from "./hygiene-allowlist";
+import {
+  ENGINE_PROMPT_KEYS,
+  ENGINE_PROMPT_TEMPLATE_KEYS,
+  ENGINE_PROMPT_TEMPLATE_LITERALS,
+  INBOX_KIND_KEYS,
+} from "./engine-prompts";
+import {
+  LEGACY_COMPACTED_REASON,
+  LEGACY_SWITCH_MODE,
+} from "./legacy-notices";
 
 const CWD = (globalThis as { process?: { cwd(): string } }).process?.cwd() ?? "";
 const SRC = join(CWD, "src");
@@ -208,6 +218,32 @@ const refreshEnv = () =>
   (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env
     ?.REFRESH_I18N_SEED;
 
+/**
+ * 键字面量普查（ADR 0002 决定 18）：只要一个字面量「长得像键」，且首段命中目录里已有的命名空间，
+ * 就必须真的在目录里存在 —— 不关心它是 t() 的入参、数据属性的取值（textKey/labelKey/…），
+ * 还是三元表达式里的某个分支。
+ *
+ * 为什么需要它：G2 原有的四条正则只认「调用形态」，于是漏掉两类真实引用 ——
+ * ① 键由数据携带：`textKey: "app.notice.error_detail"`；
+ * ② 键落在表达式里：`… : "app.notice.error_detail"`（曾真实造成「有引用、无词条」，
+ *    test 断言它存在、界面却在回退 key）。
+ *
+ * 为什么不会误报：命名空间取自目录本身（不是手写清单，新增命名空间自动纳入），
+ * 因此域名（console.aws.amazon.com）、Tailwind 类串（mb-2.5）、localStorage 键（ocw.flag.*）、
+ * 文件名（common.js）的首段都不在其中。
+ */
+const FILE_EXT_RE = /\.(?:js|jsx|ts|tsx|json|md|css|html|svg|png|txt|py|sh|toml|ya?ml|lock)$/;
+function keyLiteralRefs(code: string, namespaces: ReadonlySet<string>): string[] {
+  const KEY_LITERAL_RE = /["'`]([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+)["'`]/g;
+  const out: string[] = [];
+  for (const m of code.matchAll(KEY_LITERAL_RE)) {
+    const key = m[1];
+    if (FILE_EXT_RE.test(key)) continue; // 文件名，不是键
+    if (namespaces.has(key.split(".")[0])) out.push(key);
+  }
+  return out;
+}
+
 describe("i18n hygiene (ADR 0002)", () => {
   const enLeaves = flatLeaves(JSON.parse(readFileSync(EN_PATH, "utf8")) as Record<string, unknown>);
   const zhLeaves = flatLeaves(JSON.parse(readFileSync(ZH_PATH, "utf8")) as Record<string, unknown>);
@@ -216,6 +252,10 @@ describe("i18n hygiene (ADR 0002)", () => {
   const enBase = new Set(enLeaves.map(([k]) => stripPlural(k)));
   const zhBase = new Set(zhLeaves.map(([k]) => stripPlural(k)));
   const zhByPath = new Map(zhLeaves as Array<[string, string]>);
+  // 目录里实际用到的首段（app / settings / board …）—— 键字面量普查的锚点，取自目录而非手写。
+  const catalogNamespaces = new Set(
+    [...enLeafSet, ...zhLeafSet].map((k) => k.split(".")[0]),
+  );
 
   it("G2: every static t()/Trans/getFixedT key referenced in code exists in BOTH catalogs", () => {
     const refKey = (key: string) => {
@@ -229,6 +269,7 @@ describe("i18n hygiene (ADR 0002)", () => {
     const FIXED_CALL = /\bgetFixedT\([^)]*\)\s*\(\s*["']([A-Za-z0-9_.]+)["']/g;
     const I18NKEY = /\bi18nKey\s*=\s*["']([A-Za-z0-9_.]+)["']/g;
     const missing: string[] = [];
+    const missingLiterals: string[] = [];
     for (const file of collectSources()) {
       const clean = cleanedLines(readFileSync(file, "utf8"));
       const text = clean.join("\n");
@@ -240,8 +281,42 @@ describe("i18n hygiene (ADR 0002)", () => {
       for (const key of new Set(hits)) {
         if (!refKey(key)) missing.push(`${relative(SRC, file)}: ${key}`);
       }
+      // 决定 18：不猜「谁在引用键」，凡是命名空间锚定的字面量都必须有词条。
+      for (const key of new Set(keyLiteralRefs(text, catalogNamespaces))) {
+        if (!refKey(key)) missingLiterals.push(`${relative(SRC, file)}: ${key}`);
+      }
     }
     expect(missing, `引用不存在的键（原始 key / 回退 en 的直接原因）：\n${missing.join("\n")}`).toEqual([]);
+    expect(
+      missingLiterals,
+      `数据属性/表达式里的键字面量不存在于目录（ADR 0002 决定 18）：\n${missingLiterals.join("\n")}`,
+    ).toEqual([]);
+  });
+
+  it("G2·检测器：数据属性与三元分支里的键同样被普查（命名空间锚定）", () => {
+    // 只有「调用形态」的正则看不见这两类引用 —— 用合成源码把新旧两种形态都钉住。
+    const refs = keyLiteralRefs(
+      [
+        'textKey: "app.notice.error_detail",',
+        '        : "app.notice.error_detail",',
+        '"app.notice.error_detaill"', // 拼错一个字母也必须被抓到
+      ].join("\n"),
+      catalogNamespaces,
+    );
+    expect(new Set(refs)).toEqual(
+      new Set(["app.notice.error_detail", "app.notice.error_detaill"]),
+    );
+    // 反向：与命名空间同名的非键字面量不该被卷进来（否则就是 G4 那条被噪声吃满的老路）。
+    const noise = keyLiteralRefs(
+      [
+        'const url = "console.aws.amazon.com";',
+        'const cls = "mb-2.5 mt-1";',
+        'const flag = "ocw.flag.personas";',
+        'const file = "common.js";',
+      ].join("\n"),
+      catalogNamespaces,
+    );
+    expect(noise).toEqual([]);
   });
 
   it("G4·检测器：只报文案，不报类名与类型断言", () => {
@@ -268,6 +343,108 @@ describe("i18n hygiene (ADR 0002)", () => {
       'import { setLanguage as setI18nLanguage } from "../i18n";',
     ].join("\n"));
     expect(code.map((c) => c.snippet)).toEqual([]);
+  });
+
+  it("G4·locales 白名单：文案目录下的非目录源文件必须是已登记的表", () => {
+    // collectSources() 跳过整个 `locales/`（那里是目录与守卫自身的表，不是界面代码）。豁免必须
+    // 是封闭集合，否则任何人都能把文案藏进这个目录绕过 G4 —— 那正是 ADR 0002 要消灭的盲区。
+    // 新增文件前先问一句：它是文案，还是关于文案的表？是文案就写进 en.json/zh.json 并用 t() 取。
+    const REGISTERED: Record<string, string> = {
+      "hygiene-allowlist.ts": "品牌词与排版词表（G3/G4 的判定依据）",
+      "legacy-notices.ts": "历史 notice 的冻结英文句识别表（决定 19/修订 D）",
+      "engine-prompts.ts": "引擎自拟英文提示的识别表（决定 20/修订 E）",
+      "test-t.ts": "单元测试用的翻译器实例",
+    };
+    const found = readdirSync(join(SRC, "locales"))
+      .filter((n) => n.endsWith(".ts") && !/\.(test|spec)\.ts$/.test(n) && !n.endsWith(".d.ts"))
+      .sort();
+    const unregistered = found.filter((n) => !(n in REGISTERED));
+    expect(
+      unregistered,
+      `locales/ 下出现了 ${unregistered.length} 个未登记的源文件：\n` +
+        unregistered.map((n) => `  ${n}`).join("\n") +
+        "\n它们不在 G4 的扫描范围内。若其中是界面文案，请写进 en.json/zh.json 并用 t() 引用；" +
+        "确属「关于文案的表」时，再登记到本测试并说明用途。",
+    ).toEqual([]);
+    expect(found).toEqual(Object.keys(REGISTERED).sort());
+  });
+
+  it("G8：引擎自拟提示的识别表必须与引擎原文、双语目录同时对得上", () => {
+    // 这一类文案的特殊风险不是「写错了」，而是「之后悄悄地对不上了」：引擎是 Python、渲染在
+    // TS，两边只能靠字符串约会。引擎改了措辞、或目录里漏了一条词条，界面上就会退回英文或直接
+    // 显示键名，而没有任何测试会红。所以这里把三份东西钉在一起：
+    //   识别表 ↔ 引擎源码原文（逐字节） ／ 识别表 ↔ en+zh 目录（都存在）
+    const COWORKER = join(CWD, "..", "..", "coworker");
+    const pyFiles: string[] = [];
+    const walkPy = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        const full = join(dir, name);
+        if (statSync(full).isDirectory()) {
+          if (name === "__pycache__" || name === "node_modules") continue;
+          walkPy(full);
+        } else if (name.endsWith(".py")) pyFiles.push(full);
+      }
+    };
+    walkPy(COWORKER);
+    // Python 把相邻的字符串字面量拼起来（`"a " "b"` → "a b"），所以引擎可以把一句话折成两行。
+    // 识别表存的是**运行时**的整句，因此比较前先把源码里的这种拼接缝去掉；否则换行会被误报成漂移。
+    const engine = pyFiles.map((f) => readFileSync(f, "utf8")).join("\n").replace(/"\s*"/g, "");
+
+    const drifted = [...Object.keys(ENGINE_PROMPT_KEYS), ...ENGINE_PROMPT_TEMPLATE_LITERALS].filter(
+      (原文) => !engine.includes(原文),
+    );
+    expect(
+      drifted,
+      `以下 ${drifted.length} 条识别表原文在 coworker/ 下已找不到（引擎改过措辞？）：\n` +
+        drifted.map((s) => `  "${s}"`).join("\n") +
+        "\n改引擎措辞时，请同步更新 src/locales/engine-prompts.ts 与 en/zh 目录；" +
+        "否则该提示会在中文界面下退回英文。",
+    ).toEqual([]);
+
+    const flat = (p: string) => new Set(flatLeaves(JSON.parse(readFileSync(p, "utf8"))).map(([k]) => k));
+    const enKeys = flat(EN_PATH);
+    const zhKeys = flat(ZH_PATH);
+    const referenced = [
+      ...Object.values(ENGINE_PROMPT_KEYS),
+      ...ENGINE_PROMPT_TEMPLATE_KEYS,
+      ...Object.values(INBOX_KIND_KEYS),
+    ];
+    const orphan = referenced.filter((k) => !enKeys.has(k) || !zhKeys.has(k));
+    expect(
+      orphan,
+      `识别表引用了 ${orphan.length} 个 en/zh 不全的词条：\n` + orphan.map((k) => `  ${k}`).join("\n"),
+    ).toEqual([]);
+
+    // 反向：kind 词表只能描述 InboxItem.kind 里真实存在的取值，否则那行永远命中不到。
+    const api = readFileSync(join(SRC, "api.ts"), "utf8");
+    const unknownKinds = Object.keys(INBOX_KIND_KEYS).filter((k) => !api.includes(`"${k}"`));
+    expect(unknownKinds, `kind 词表里有 api.ts 中不存在的取值：${unknownKinds.join(", ")}`).toEqual([]);
+
+    // 历史表（legacy-notices.ts）另一回事：它们是**旧版本写进磁盘的字节**，不能对着当前源码校对
+    // （那几行已经不写了），也不能跟着文案一起改。它们的风险是「被人好心翻译/改措辞」——一旦改动，
+    // 旧记录就再也认不出来，而且不会报错。所以这里把它们**冻住**：只允许增加，不允许修改或删除。
+    const frozen: Record<string, string[]> = {
+      compacted: [
+        "Context compacted — earlier turns were summarized",
+        "Context trimmed — oldest turns dropped (summary unavailable)",
+      ],
+      modes: [
+        "Discuss is on.",
+        "Plan is on.",
+        "Ask for approval is on.",
+        "Bypass approvals is on.",
+        "Auto-approve is on.",
+      ],
+    };
+    expect(
+      Object.keys(LEGACY_COMPACTED_REASON),
+      "历史压缩标记的字节变了（旧记录会认不出来）——只应新增，不应修改或删除",
+    ).toEqual(frozen.compacted);
+    expect(
+      Object.keys(LEGACY_SWITCH_MODE),
+      "历史权限模式标记的字节变了（旧记录会认不出来）——只应新增，不应修改或删除",
+    ).toEqual(frozen.modes);
+
   });
 
   it("G3: zh values must not be untranslated copies of en, nor English prose", () => {

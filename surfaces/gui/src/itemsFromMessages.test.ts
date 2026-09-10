@@ -93,7 +93,7 @@ describe("itemsFromMessages model switch", () => {
 });
 
 describe("itemsFromMessages compaction", () => {
-  it("replays the persisted compacted marker as an info notice (the divider)", () => {
+  it("keys the persisted compacted divider so it reads in the current language (legacy recovery)", () => {
     const items = itemsFromMessages([
       { role: "user", content: "hi" },
       { role: "notice", kind: "compacted", text: "Context compacted — earlier turns were summarized" },
@@ -102,6 +102,7 @@ describe("itemsFromMessages compaction", () => {
       kind: "notice",
       tone: "info",
       text: "Context compacted — earlier turns were summarized",
+      textKey: "app.notice.context_compacted_here",
     });
   });
 });
@@ -198,11 +199,25 @@ describe("itemsFromMessages notice keys (ADR 0002)", () => {
     expect(only({ role: "notice", kind: "compacted", reason: "trim" }).textKey).toBe(
       "app.notice.context_trimmed",
     );
-    // No reason → nothing structured to rebuild, so the stored sentence is replayed.
+  });
+
+  it("re-reads a divider written before `reason` existed from its own frozen sentence (legacy)", () => {
+    // The English sentences are on-disk values, not copy: they identify which limb of the policy
+    // fired, and the divider then speaks the current language like every other keyed notice.
+    expect(
+      only({
+        role: "notice",
+        kind: "compacted",
+        text: "Context trimmed — oldest turns dropped (summary unavailable)",
+      }).textKey,
+    ).toBe("app.notice.context_trimmed");
+    // An unrecognized sentence still draws the divider — older turns were folded away either way —
+    // in the generic wording rather than unlocalized English.
     expect(only({ role: "notice", kind: "compacted", text: "old" })).toEqual({
       kind: "notice",
       tone: "info",
       text: "old",
+      textKey: "app.notice.context_compacted_here",
     });
   });
 
@@ -232,6 +247,26 @@ describe("itemsFromMessages notice keys (ADR 0002)", () => {
     expect(only({ role: "notice", kind: "mode_switch", mode: "plan" })).toMatchObject({
       textKey: "app.notice.mode_is_on",
       textParams: { mode: "plan" },
+    });
+  });
+
+  it("re-reads a mode marker written before the enum was persisted (legacy)", () => {
+    // Same convention as the compaction divider: the frozen sentence only identifies the mode.
+    expect(only({ role: "notice", kind: "mode_switch", text: "Bypass approvals is on." })).toEqual({
+      kind: "notice",
+      tone: "info",
+      text: "Bypass approvals is on.",
+      textKey: "app.notice.mode_is_on",
+      textParams: { mode: "bypass-approvals" },
+    });
+    expect(only({ role: "notice", kind: "mode_switch", text: "Plan is on." }).textParams).toEqual({
+      mode: "plan",
+    });
+    // A sentence we never wrote names no mode, so it is left as written rather than guessed.
+    expect(only({ role: "notice", kind: "mode_switch", text: "Something else" })).toEqual({
+      kind: "notice",
+      tone: "info",
+      text: "Something else",
     });
   });
 

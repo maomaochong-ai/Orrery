@@ -96,7 +96,7 @@ export function SelectMenu({
                     </span>
                     {o.sub && <span className="block text-[12px] text-faint truncate">{o.sub}</span>}
                   </span>
-                  {sel && <span className="text-accent text-[12px] shrink-0">✓</span>}
+                  {sel && <Icon name="check" size={12} className="text-accent shrink-0" />}
                   <span
                     className={
                       "w-1.5 h-1.5 rounded-full shrink-0 " + (o.dot ? "bg-ok" : "bg-transparent")

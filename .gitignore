@@ -10,3 +10,6 @@ dist/
 # Local secrets (live-smoke BYO keys) — never committed
 .env
 .claude/settings.local.json
+
+# Scratch evidence from the icon generators (plan §9.1 documents this as ignored)
+.probe/

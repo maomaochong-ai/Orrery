@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation, getI18n } from "react-i18next";
+import { Icon } from "./Icon";
 import {
   cloudLogin,
   connectManaged,
@@ -409,7 +410,7 @@ export function AutomationQuickstart({
                     className="flex items-start gap-2 bg-accentSoft/50 rounded-lg px-3 py-2 mb-2.5 text-[12px] text-muted"
                     data-testid="ob-connect-wait"
                   >
-                    <span>↗</span>
+                    <Icon name="externalLink" size={12} />
                     <span className="flex-1 min-w-0">
                       <b className="text-ink font-medium">
                         {t("automations.finish_connecting", { name: c?.title || name })}

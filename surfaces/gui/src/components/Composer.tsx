@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { getI18n, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import type { Attachment, SessionUsage } from "../types";
 import { isPdfFile, readFile } from "../attach";
 import { ProjectBindMenu } from "./ProjectBindMenu";
 import { getSettings, inspectPdf, sessionSkills, type SessionSkillRow } from "../api";
 import { formatTokens, totalTokens } from "../usage";
+import { modeLabel, normalizeMode } from "../permissionModes";
 import { Dropdown, type Option } from "./Dropdown";
 import { Icon } from "./Icon";
 import { Toggle } from "./Toggle";
@@ -21,20 +22,20 @@ import {
 // Plan + Custom hidden for this release (owner ask 2026-07-22): Plan's approval flow isn't
 // polished enough to ship, and Custom (config.toml auto-allow rules) is a power-user mode
 // with no in-app explanation. The server still honors both — a session already in one of
-// those modes keeps working; the picker just doesn't offer them.
-// "auto" is the legacy wire value for Bypass approvals (server: Mode.BYPASS_APPROVALS) —
-// kept so saved sessions and configs keep working. Auto-Approve ("auto-approve") is the
-// reviewer mode (spec: reviewed-auto-mode.md); it appears only when the server says the
-// feature flag is on, wired in the settings pass — until then the picker omits it.
+// those modes keeps working; the picker just doesn't offer them. They are still NAMED (see
+// permissionModes.ts): hiding the entry must not degrade the chip to a raw wire id.
+// Auto-Approve ("auto-approve") is the reviewer mode (spec: reviewed-auto-mode.md); it
+// appears only when the server says the feature flag is on, wired in the settings pass —
+// until then the picker omits it.
 // `caution` prefixes the label with a warning triangle; `gated` hides the entry unless the
 // server's auto_approve flag is on. Picker-local extensions of Dropdown's Option.
 type ModeOption = Option & { caution?: boolean; gated?: boolean };
 
-// "auto" is the legacy wire value for Bypass approvals (server: Mode.BYPASS_APPROVALS).
-// Auto-approve is `gated`: shown only when getSettings().auto_approve is true (the feature
-// flag, off by default).
-// Labels/descriptions are i18n keys (resolved at render via t()); kept as keys here so the
-// module-level constant stays outside the component without losing translation.
+// The picker's value is the server's canonical enum value (coworker/permissions.py: Mode).
+// "auto" — the legacy spelling of Bypass approvals — is folded in by normalizeMode(), so
+// saved sessions and configs keep working. Labels/descriptions are i18n keys (resolved at
+// render via t()); kept as keys here so the module-level constant stays outside the component
+// without losing translation.
 const PERMISSION_OPTIONS: ModeOption[] = [
   { value: "discuss", label: "composer.mode.discuss", description: "composer.mode.discuss_desc" },
   { value: "interactive", label: "composer.mode.interactive", description: "composer.mode.interactive_desc" },
@@ -45,19 +46,12 @@ const PERMISSION_OPTIONS: ModeOption[] = [
     gated: true,
   },
   {
-    value: "auto",
+    value: "bypass-approvals",
     label: "composer.mode.auto",
     description: "composer.mode.auto_desc",
     caution: true,
   },
 ];
-
-/** The picker's label for a mode value ("auto-approve" -> "Auto-approve"). Exported so the
- * transcript's mode markers read the same names the user just chose from. */
-export function modeLabel(value: string): string {
-  const option = PERMISSION_OPTIONS.find((o) => o.value === value);
-  return option ? getI18n().t(option.label) : value;
-}
 
 // No hardcoded model fallback: until the server supplies the list (a few seconds after a
 // cold app boot), the picker renders a disabled "Loading models…" chip. A baked-in list
@@ -518,7 +512,7 @@ export function Composer(props: Props) {
             onClick={() => setAttachNotice(null)}
             title={t("common.dismiss")}
           >
-            ✕
+            <Icon name="x" size={12} />
           </button>
         </div>
       )}
@@ -715,7 +709,7 @@ export function Composer(props: Props) {
               aria-label={t("composer.model.none_aria")}
             >
               <span className="pill-label">{t("composer.model.none")}</span>
-              <span className="model-warn-ico" aria-hidden>⚠</span>
+              <Icon name="warning" size={12} className="model-warn-ico" />
             </button>
           ) : modelsLoaded ? (
             <Dropdown value={props.model} options={modelOptions} onChange={props.onModelChange} align="right" />
@@ -774,9 +768,7 @@ export function Composer(props: Props) {
               title={needsModel ? t("composer.connect_to_send") : undefined}
               aria-label={t("common.send")}
             >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M12 19V5M5 12l7-7 7 7" />
-              </svg>
+              <Icon name="arrowUp" size={15} />
             </button>
           )}
         </div>
@@ -947,7 +939,7 @@ function UsageChip({
   );
 }
 
-// The composer's Mode menu (§22): a quiet "Mode ⌄" chip opening the five permission options with
+// The composer's Mode menu (§22): a quiet "Mode" chip with a chevron icon opening the five permission
 // the current one marked, plus — when the session supports it — the "Send approvals to Inbox"
 // toggle at the bottom (the old standalone InboxControl, folded in).
 function ModeMenu({
@@ -975,10 +967,11 @@ function ModeMenu({
       .then((s) => setAutoApproveEnabled(s.auto_approve === true))
       .catch(() => {});
   }, [open]);
+  const normalized = normalizeMode(mode);
   const options = PERMISSION_OPTIONS.filter(
-    (o) => !o.gated || autoApproveEnabled || o.value === mode,
+    (o) => !o.gated || autoApproveEnabled || o.value === normalized,
   );
-  const current = PERMISSION_OPTIONS.find((o) => o.value === mode);
+  const current = PERMISSION_OPTIONS.find((o) => o.value === normalized);
   return (
     <div className="relative">
       {/* Borderless, and it names the CHOSEN mode (owner ask 2026-07-11, competitor composer
@@ -991,12 +984,12 @@ function ModeMenu({
         aria-expanded={open}
         aria-label={t("composer.mode_label")}
         title={
-          `${t("composer.mode_label")}: ${current ? t(current.label) : mode}` +
+          `${t("composer.mode_label")}: ${current ? t(current.label) : modeLabel(mode)}` +
           (reviewerPaused && mode === "auto-approve" ? " · " + t("composer.reviewer_paused_tip") : "") +
           (unattended ? " · " + t("composer.approvals_to_inbox") : "")
         }
       >
-        {current ? t(current.label) : mode}
+        {current ? t(current.label) : modeLabel(mode)}
         {reviewerPaused && mode === "auto-approve" && (
           <span className="text-[11px] text-warnInk" data-testid="mode-paused">· {t("composer.paused")}</span>
         )}
@@ -1022,14 +1015,14 @@ function ModeMenu({
                 <span
                   className={
                     "flex items-center text-[13px] " +
-                    (o.value === mode ? "font-medium text-accent" : "text-ink")
+                    (o.value === normalized ? "font-medium text-accent" : "text-ink")
                   }
                 >
                   {o.caution && (
                     <Icon name="warning" size={13} className="mr-1.5 shrink-0 text-warnInk" />
                   )}
                   {t(o.label)}
-                  {o.value === mode && <span className="ml-1.5">✓</span>}
+                  {o.value === normalized && <Icon name="check" size={12} className="ml-1.5" />}
                 </span>
                 <span className="text-[11px] text-faint leading-snug">{t(o.description ?? "")}</span>
               </button>
@@ -1084,7 +1077,7 @@ function AttachChip({ a, onRemove }: { a: Attachment; onRemove: () => void }) {
         </>
       )}
       <button className="attach-x" onClick={onRemove} title={t("common.remove")}>
-        ✕
+        <Icon name="x" size={12} />
       </button>
     </div>
   );

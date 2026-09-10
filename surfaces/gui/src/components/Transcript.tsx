@@ -2,6 +2,7 @@ import { useState } from "react";
 import { getI18n, useTranslation } from "react-i18next";
 import type { ApprovalDecision, Item } from "../types";
 import { shortArgs } from "./ApprovalCard";
+import { modeLabel } from "../permissionModes";
 import { humanizeAsk, humanizeTool, type HumanLine } from "../humanize";
 import { Markdown } from "./Markdown";
 import { BoardWakeCard } from "./BoardWakeCard";
@@ -18,10 +19,10 @@ import type { TFunction } from "i18next";
 function noticeCopy(item: Extract<Item, { kind: "notice" }>, t: TFunction): string {
   if (!item.textKey) return item.text;
   const params: Record<string, unknown> = { ...(item.textParams || {}) };
-  // A mode arrives as an enum ("plan"); its label is UI copy, so the renderer names it.
-  if (typeof params.mode === "string") {
-    params.mode = t(`app.notice.mode.${params.mode}`, { defaultValue: params.mode });
-  }
+  // A mode arrives as an enum ("bypass-approvals"); its label is UI copy, so the renderer
+  // names it — through the same table the picker uses, so a replayed notice and the chip the
+  // user just clicked never disagree (and a legacy "auto" still resolves).
+  if (typeof params.mode === "string") params.mode = modeLabel(params.mode);
   return String(t(item.textKey, params as any));
 }
 
@@ -291,7 +292,7 @@ function StepRow({
     <div>
       <div className="group flex items-baseline gap-2 px-2 py-0.5 rounded-lg hover:bg-paper" data-testid="turn-step">
         <span className={"w-3.5 text-center text-[11px] shrink-0 " + (failed ? "text-danger" : running ? "text-accent" : "text-ok")}>
-          {running ? <span className="spinner" data-testid="step-running" /> : "●"}
+          {running ? <span className="spinner" data-testid="step-running" /> : <span className="dot" />}
         </span>
         <LineText
           line={
@@ -446,7 +447,7 @@ function TurnGroup({
               </div>
             ) : row.type === "ask" ? (
               <div className="flex items-baseline gap-2 px-2 py-0.5" key={i} data-testid="turn-ask">
-                <span className={"w-3.5 text-center text-[11px] shrink-0 " + (row.approval.resolved === "deny" ? "text-danger" : "text-ok")}>●</span>
+                <span className={"w-3.5 text-center text-[11px] shrink-0 " + (row.approval.resolved === "deny" ? "text-danger" : "text-ok")}><span className="dot" /></span>
                 <LineText line={humanizeAsk(t, row.approval.name, row.approval.args)} />
                 {approvalChip(row.approval.resolved)}
               </div>
@@ -519,14 +520,14 @@ function McpNotice({
   return (
     <div className="mcp-notice" data-testid="mcp-notice">
       <div className="mcp-notice-line">
-        <span aria-hidden>⚠</span>
+        <Icon name="warning" size={14} />
         <span className="min-w-0 truncate">{noticeCopy(item, t)}</span>
         <button
           className="mcp-notice-act"
           data-testid="mcp-notice-details"
           onClick={() => setOpen((v) => !v)}
         >
-          {t("transcript.mcp_details")} {open ? "⌃" : "⌄"}
+          {t("transcript.mcp_details")} {open ? <Icon name="chevronUp" size={12} /> : <Icon name="chevronDown" size={12} />}
         </button>
         {onOpenConnectors && (
           <button
@@ -623,7 +624,7 @@ export function Transcript({ items, running, streamingText, onRetry, onOpenConne
                         a.kind === "image" ? (
                           <img key={i} className="msg-img" src={a.data_url} alt={a.name} />
                         ) : (
-                          <span key={i} className="msg-file">📄 {a.name}</span>
+                          <span key={i} className="msg-file"><Icon name="file" size={12} /> {a.name}</span>
                         ),
                       )}
                     </div>
@@ -654,7 +655,7 @@ export function Transcript({ items, running, streamingText, onRetry, onOpenConne
             return (
               <div className="approval-inline" key={bi}>
                 <span className={"status " + (item.resolved === "granted" ? "ok" : "denied")}>
-                  {item.resolved === "granted" ? "✓" : "✕"}
+                  {item.resolved === "granted" ? <Icon name="check" size={12} /> : <Icon name="x" size={12} />}
                 </span>
                 <span>{item.resolved === "granted" ? t("transcript.dir_granted") : t("transcript.dir_declined")}</span>
                 {item.path && <span className="dim">{item.path}</span>}
@@ -668,7 +669,7 @@ export function Transcript({ items, running, streamingText, onRetry, onOpenConne
                 <Markdown text={item.plan} />
                 <div className="approval-inline">
                   <span className={"status " + (item.resolved === "approved" ? "ok" : "denied")}>
-                    {item.resolved === "approved" ? "✓" : "✕"}
+                    {item.resolved === "approved" ? <Icon name="check" size={12} /> : <Icon name="x" size={12} />}
                   </span>
                   <span>{item.resolved === "approved" ? t("transcript.plan_approved") : t("transcript.plan_rejected")}</span>
                 </div>

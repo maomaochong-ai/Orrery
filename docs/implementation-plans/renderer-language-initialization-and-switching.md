@@ -75,7 +75,7 @@ export const setShellLanguage = (lang: string) => invoke<void>("set_language", {
 ## 手动验收
 
 1. 全新安装/未选择语言：启动即中文界面、中文托盘（不再跟随系统英文）。
-2. 设置切 English：界面即时变英文，托盘菜单变 `Open OpenWorker / Settings / Quit`。
+2. 设置切 English：界面即时变英文，托盘菜单变 `Open Orrery / Settings / Quit`。
 3. 重启应用：语言保持，首帧无中文/英文闪烁。
 4. 升级路径：老用户 localStorage 存过 `en` → 首次启动英文一次、`desktop.json` 写入 `en` 且
    `openworker.lang` 键被移除；此后以配置为准。

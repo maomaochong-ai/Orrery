@@ -9,10 +9,18 @@ const tok = (name) => ({ opacityValue }) =>
     ? `var(${name})`
     : `color-mix(in srgb, var(${name}) calc(${opacityValue} * 100%), transparent)`;
 
+// Iconify icon sets are resolved by this plugin at build time from `@iconify-json/*`
+// (devDependencies). Literal `icon-[solar--x-linear]` classes in src/** are turned into
+// mask-image rules coloured by currentColor — see docs/adr/0005.
+import { addDynamicIconSelectors } from "@iconify/tailwind";
+
 /** @type {import('tailwindcss').Config} */
 export default {
   darkMode: ["selector", '[data-theme="dark"]'],
-  content: ["./index.html", "./src/**/*.{ts,tsx}"],
+  // Tests are excluded on purpose: they never render, so a class appearing only in a test must not
+  // emit CSS — and a *dynamic* class in one (an assertion string, a fixture) would otherwise make
+  // the plugin warn about an unparseable name and drown out a genuine resolver failure.
+  content: ["./index.html", "./src/**/*.{ts,tsx}", "!./src/**/*.test.{ts,tsx}", "!./src/**/*.test-d.{ts,tsx}"],
   theme: {
     extend: {
       colors: {
@@ -48,5 +56,5 @@ export default {
       borderRadius: { xl2: "14px" },
     },
   },
-  plugins: [],
+  plugins: [addDynamicIconSelectors({ prefix: "icon" })],
 };

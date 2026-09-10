@@ -46,7 +46,7 @@ export function Dropdown({ prefix, value, options, onChange, align = "left", cla
               >
                 <div className="dd-label">
                   {o.label}
-                  {o.value === value && <span className="chk">✓</span>}
+                  {o.value === value && <Icon name="check" size={12} className="chk" />}
                 </div>
                 {o.description && <div className="dd-desc">{o.description}</div>}
               </div>

@@ -464,7 +464,7 @@ export function ApprovalCard({
           <TitleText line={title} />
           {content && (
             <button className="approval-peek" onClick={() => setPeek((v) => !v)}>
-              {t("approval.preview_label")} {peek ? "▴" : "▾"}
+              {t("approval.preview_label")} {peek ? <Icon name="chevronUp" size={12} /> : <Icon name="chevronDown" size={12} />}
             </button>
           )}
           <span className="spacer" />
@@ -552,7 +552,7 @@ export function ApprovalCard({
             return (
               <div className="approval-grant" key={i} data-access={g.access}>
                 <span className={"grant-mark" + (g.access === "write" ? " write" : "")}>
-                  {g.access === "write" ? "✓" : "·"}
+                  {g.access === "write" ? <Icon name="check" size={11} /> : "·"}
                 </span>
                 <span className="grant-line">
                   {verbKey ? t(verbKey) : g.tool} <code className="approval-tool">{g.target}</code>

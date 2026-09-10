@@ -578,7 +578,7 @@ function ChannelsInline({
                   className="text-[11px] text-warnInk bg-warnSoft/70 border border-warnInk/15 rounded px-1 shrink-0"
                   title={tt("access.collision_title")}
                 >
-                  ⚠
+                  <Icon name="warning" size={12} />
                 </span>
               )}
               <button

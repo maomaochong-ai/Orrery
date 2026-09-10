@@ -229,7 +229,7 @@ export function ChannelPicker({
               }}
             >
               <span className="text-[13px] text-ink">
-                {r.is_private ? "🔒 " : "#"}
+                {r.is_private ? <Icon name="lock" size={11} /> : "#"}
                 {r.name}
               </span>
               {r.workspace && (

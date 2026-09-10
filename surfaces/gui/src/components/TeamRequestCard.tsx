@@ -28,7 +28,7 @@ export function TeamRequestCard({
       {item.note && <div className="teamreq-note">{item.note}</div>}
       {item.members.map((m, i) => (
         <div className="teamreq-row" key={i}>
-          <span className="teamreq-diamond">◆</span>
+          <Icon name="diamond" size={12} className="teamreq-diamond" />
           <span className="teamreq-body">
             {m.name && <b className="teamreq-name">{m.name}</b>}
             {m.name ? " — " : ""}

@@ -7,6 +7,7 @@
 
 import type { ConversationMessage } from "./api";
 import type { Attachment, Item } from "./types";
+import { LEGACY_COMPACTED_REASON, LEGACY_SWITCH_MODE } from "./locales/legacy-notices";
 
 export function itemsFromMessages(messages: ConversationMessage[]): Item[] {
   const items: Item[] = [];
@@ -113,17 +114,10 @@ export function itemsFromMessages(messages: ConversationMessage[]): Item[] {
                 { kind: "notice", tone: "info", text: m.text || "" }
             : m.kind === "compacted"
               ? // The subtle "compacted here" divider (OPE-27) — the transcript itself is intact.
-                // `reason` says which limb of the policy fired (summarized vs trimmed); a
-                // legacy marker carries only the sentence, so it is replayed as written.
-                m.reason
-                ? {
-                    kind: "notice",
-                    tone: "info",
-                    text: m.text || "",
-                    textKey:
-                      m.reason === "trim" ? "app.notice.context_trimmed" : "app.notice.context_compacted_here",
-                  }
-                : { kind: "notice", tone: "info", text: m.text || "" }
+                // `reason` says which limb of the policy fired (summarized vs trimmed); a marker
+                // written before `reason` existed carries only its own sentence, which the helper
+                // still recognizes and says in the current language (legacy recovery below).
+                compactedNoticeItem(m)
               : m.kind === "mcp_error"
                 ? // A configured MCP server failed to start for this session — informational,
                   // NOT retriable (retry re-runs the model turn, which can't fix a dead server).
@@ -175,15 +169,11 @@ export function itemsFromMessages(messages: ConversationMessage[]): Item[] {
                           textKey: "app.notice.auto_approve_body",
                         }
                       : m.kind === "mode_switch"
-                        ? // "Plan is on." — the label is a mode name (code-adjacent), so the
-                          // server sends the enum and the renderer names it.
-                          {
-                            kind: "notice",
-                            tone: "info",
-                            text: m.text || "",
-                            textKey: "app.notice.mode_is_on",
-                            textParams: { mode: String(m.mode || "") },
-                          }
+                        ? // "Plan is on." — the label is a mode name (code-adjacent), so the server
+                          // sends the enum and the renderer names it. A marker written before the
+                          // enum was persisted carries only its own sentence, which the helper
+                          // still recognizes (legacy recovery below).
+                          switchNoticeItem(m)
                         : {
                             kind: "notice",
                             tone: "warn",
@@ -228,8 +218,9 @@ function mcpNoticeItem(m: ConversationMessage): Item {
       // The raw output is content, so it is kept verbatim and shown behind Details.
       detail: text || undefined,
     };
-  // The old format appended a plain-text Settings pointer — the button replaces it.
-  const detail = text.replace(/\s*—\s*see Settings ▸ Connectors\s*$/u, "");
+  // The old format appended a plain-text Settings pointer — the button replaces it. The separator
+  // glyph is matched with `.` rather than written out: this strips legacy text, it is not an icon.
+  const detail = text.replace(/\s*—\s*see Settings . Connectors\s*$/u, "");
   return {
     kind: "notice",
     tone: "warn",
@@ -239,6 +230,40 @@ function mcpNoticeItem(m: ConversationMessage): Item {
     server,
     // `detail` is the server's own stderr/stdout — content, never translated.
     detail: detail || undefined,
+  };
+}
+
+/**
+ * The context divider. `reason` is the persisted limb of the policy; a legacy marker has none,
+ * so its own sentence is recognized instead. An unrecognized sentence still draws the divider —
+ * it marks that older turns were folded away, which the sentence cannot contradict — in the
+ * generic wording.
+ */
+function compactedNoticeItem(m: ConversationMessage): Item {
+  const text = typeof m.text === "string" ? m.text : "";
+  const reason = m.reason ? String(m.reason) : LEGACY_COMPACTED_REASON[text];
+  return {
+    kind: "notice",
+    tone: "info",
+    text,
+    textKey: reason === "trim" ? "app.notice.context_trimmed" : "app.notice.context_compacted_here",
+  };
+}
+
+/**
+ * A permission-mode switch. The enum is what the renderer names, so a legacy marker without one
+ * is rebuilt only when its sentence is recognized; otherwise the sentence stands as written.
+ */
+function switchNoticeItem(m: ConversationMessage): Item {
+  const text = typeof m.text === "string" ? m.text : "";
+  const mode = m.mode ? String(m.mode) : LEGACY_SWITCH_MODE[text];
+  if (!mode) return { kind: "notice", tone: "info", text };
+  return {
+    kind: "notice",
+    tone: "info",
+    text,
+    textKey: "app.notice.mode_is_on",
+    textParams: { mode },
   };
 }
 

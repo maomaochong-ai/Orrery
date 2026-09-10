@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Icon } from "../Icon";
 import type { SlackWorkspace } from "../../api";
 
 // Scene helpers are real React components, so each one calls useTranslation itself —
@@ -8,7 +9,7 @@ import type { SlackWorkspace } from "../../api";
 
 // UX-027: the post-connect "how mentions reach you" card. A tabbed carousel of
 // animated split-scenes — Slack on the left (pinned to light-Slack colors, so it
-// reads as a screenshot of Slack), OpenWorker on the right (app tokens). Tabs
+// reads as a screenshot of Slack), Orrery on the right (app tokens). Tabs
 // auto-advance through one full tour, then idle on a loop of the current scene;
 // clicking a tab takes over. The chevron collapses the carousel to the status
 // line — collapsed IS the seen-state (stored locally, survives restarts).
@@ -93,12 +94,12 @@ export function SlackHowItWorks({ workspaces }: { workspaces: SlackWorkspace[] }
             className="text-[9px] transition-transform"
             style={collapsed ? { transform: "rotate(-90deg)" } : undefined}
           >
-            ▼
+            <Icon name="chevronDown" size={12} />
           </span>
         </button>
       </div>
       <div className="text-[12px] text-muted mt-0.5">
-        <span className="text-ok font-bold">✓ </span>
+        <span className="text-ok"><Icon name="check" size={12} /></span>
         {(ws?.account || t("slack.hiw_workspace")) + " " + t("slack.hiw_connected")}
         {mine
           ? " " + t("slack.hiw_on_people_list")
@@ -162,24 +163,18 @@ function Sticky({
   );
 }
 
-const ThreadsIcon = () => (
-  <svg className="hiw-ic" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M21 11.5a8.5 8.5 0 1 1-4.7-7.6L21 3l-.9 4.7a8.5 8.5 0 0 1 .9 3.8z" />
-    <path d="M8 10h8M8 14h5" />
-  </svg>
-);
-const SendIcon = () => (
-  <svg className="hiw-ic" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M22 2 11 13" />
-    <path d="M22 2l-7 20-4-9-9-4 20-7z" />
-  </svg>
-);
+// The sidebar mock's two icons come from the shared set like every other glyph in the app. They
+// used to be drawn here, which is how they outlived the unification: this file is an illustration,
+// so it was never on anyone's list of components to sweep. `hiw-ic` still supplies the 9px box
+// and the colour comes from the rail's `currentColor` exactly as the stroke did.
+const ThreadsIcon = () => <Icon name="chat" size={9} className="hiw-ic" />;
+const SendIcon = () => <Icon name="send" size={9} className="hiw-ic" />;
 
 function SlackRail({ active }: { active: string }) {
   const { t } = useTranslation();
   return (
     <div className="hiw-slrail">
-      <div className="hiw-ws">{WS_NAME} ▾</div>
+      <div className="hiw-ws">{WS_NAME} <Icon name="chevronDown" size={12} /></div>
       <div className="hiw-slnav"><ThreadsIcon /> {t("slack.hiw_threads")}</div>
       <div className="hiw-slnav"><SendIcon /> {t("slack.hiw_drafts")}</div>
       <div className="hiw-sect">{t("slack.hiw_channels")}</div>
@@ -200,7 +195,7 @@ function SlackWin({ children }: { children: React.ReactNode }) {
     <div className="hiw-win hiw-sl">
       <div className="hiw-sltop">
         <span className="hiw-dots"><i /><i /><i /></span>
-        <span className="hiw-slsearch">⌕ {t("slack.hiw_search_desc")}</span>
+        <span className="hiw-slsearch"><Icon name="search" size={12} /> {t("slack.hiw_search_desc")}</span>
       </div>
       <div className="hiw-slbody">{children}</div>
     </div>
@@ -212,11 +207,11 @@ function SlackComposer({ placeholder }: { placeholder: string }) {
   return (
     <div className="hiw-slcomposer">
       <div className="hiw-slctools">
-        <b>B</b><i>I</i><u>U</u><s>S</s><span>⛓</span><span>≔</span><span>≡</span><span>{"</>"}</span>
+        <b>B</b><i>I</i><u>U</u><s>S</s><span><Icon name="link" size={12} /></span><span>≔</span><span>≡</span><span>{"</>"}</span>
       </div>
       <div className="hiw-slcrow">
-        <span className="hiw-plus">＋</span> {placeholder}
-        <span className="hiw-send">➤</span>
+        <span className="hiw-plus"><Icon name="plus" size={12} /></span> {placeholder}
+        <span className="hiw-send"><Icon name="send" size={12} /></span>
       </div>
     </div>
   );
@@ -225,7 +220,7 @@ function SlackComposer({ placeholder }: { placeholder: string }) {
 function SlackDate({ label }: { label: string }) {
   return (
     <div className="hiw-sldate">
-      <span>{label} ▾</span>
+      <span>{label} <Icon name="chevronDown" size={12} /></span>
     </div>
   );
 }
@@ -234,7 +229,7 @@ function OwWin({ children }: { children: React.ReactNode }) {
   return (
     <div className="hiw-win hiw-ow">
       <div className="hiw-owtop">
-        <span className="hiw-dots"><i /><i /><i /></span> OpenWorker
+        <span className="hiw-dots"><i /><i /><i /></span> Orrery
       </div>
       <div className="hiw-owbody">{children}</div>
     </div>
@@ -245,10 +240,10 @@ function OwRail({ hot, hotSub, glow }: { hot?: string; hotSub?: string; glow?: b
   const { t } = useTranslation();
   return (
     <div className="hiw-owrail">
-      <div className="hiw-brand">OpenWorker</div>
-      <div className="hiw-newbtn">＋ {t("slack.hiw_new_session")}</div>
-      <div className="hiw-ownav">⌕ {t("slack.hiw_search")}</div>
-      <div className="hiw-ownav">◷ {t("slack.hiw_automations")}</div>
+      <div className="hiw-brand">Orrery</div>
+      <div className="hiw-newbtn"><Icon name="plus" size={12} /> {t("slack.hiw_new_session")}</div>
+      <div className="hiw-ownav"><Icon name="search" size={12} /> {t("slack.hiw_search")}</div>
+      <div className="hiw-ownav"><Icon name="clock" size={12} /> {t("slack.hiw_automations")}</div>
       <div className="hiw-sect">{t("slack.hiw_recent")}</div>
       {hot && (
         <div
@@ -318,7 +313,7 @@ function SceneMention({ meFirst, meInitial }: { meFirst: string; meInitial: stri
           </div>
           <SlackComposer placeholder={t("slack.hiw_msg_launch")} />
           <div className="hiw-slthread hiw-k" style={d("5.1s")}>
-            <div className="hiw-th">{t("slack.hiw_thread")} <span className="hiw-sub"># launch-room</span><span className="hiw-x">✕</span></div>
+            <div className="hiw-th">{t("slack.hiw_thread")} <span className="hiw-sub"># launch-room</span><span className="hiw-x"><Icon name="x" size={12} /></span></div>
             <div className="hiw-tmsgs">
               <Msg av={meInitial} avBg="#3b82c4" name={meFirst} ts="6:33 PM">
                 <span className="hiw-men">@OpenWorker</span> {t("slack.hiw_summarize")}
@@ -382,7 +377,7 @@ function SceneThread({ meFirst, meInitial }: { meFirst: string; meInitial: strin
           <SlackComposer placeholder={t("slack.hiw_msg_launch")} />
           {/* thread panel open from the start — the new mentions play INSIDE it */}
           <div className="hiw-slthread">
-            <div className="hiw-th">{t("slack.hiw_thread")} <span className="hiw-sub"># launch-room</span><span className="hiw-x">✕</span></div>
+            <div className="hiw-th">{t("slack.hiw_thread")} <span className="hiw-sub"># launch-room</span><span className="hiw-x"><Icon name="x" size={12} /></span></div>
             <div className="hiw-tmsgs">
               <Msg av={meInitial} avBg="#3b82c4" name={meFirst} ts="6:33 PM">
                 <span className="hiw-men">@OpenWorker</span> {t("slack.hiw_summarize")}
@@ -404,10 +399,10 @@ function SceneThread({ meFirst, meInitial }: { meFirst: string; meInitial: strin
       </SlackWin>
       <OwWin>
         <div className="hiw-owrail">
-          <div className="hiw-brand">OpenWorker</div>
-          <div className="hiw-newbtn">＋ {t("slack.hiw_new_session")}</div>
-          <div className="hiw-ownav">⌕ {t("slack.hiw_search")}</div>
-          <div className="hiw-ownav">◷ {t("slack.hiw_automations")}</div>
+          <div className="hiw-brand">Orrery</div>
+          <div className="hiw-newbtn"><Icon name="plus" size={12} /> {t("slack.hiw_new_session")}</div>
+          <div className="hiw-ownav"><Icon name="search" size={12} /> {t("slack.hiw_search")}</div>
+          <div className="hiw-ownav"><Icon name="clock" size={12} /> {t("slack.hiw_automations")}</div>
           <div className="hiw-sect">{t("slack.hiw_recent")}</div>
           <div className="hiw-sess hot hiw-stay hiw-glow" style={{ "--g": "2.4s" } as React.CSSProperties}>
             <b>{t("slack.hiw_summarize_room")}</b>{t("slack.hiw_via_slack")}

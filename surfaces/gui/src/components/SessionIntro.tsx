@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AppMark } from "./AppMark";
 import { getConnectors, getSessionConnections } from "../api";
 import type { Attachment } from "../types";
 import { ConnectorIcon } from "../connectors/ConnectorIcon";
@@ -66,7 +67,7 @@ export function SessionIntro({
   return (
     <div className="intro">
       <h1 className="greeting">
-        <span className="mark">✦</span> {t("intro.greeting")}
+        <AppMark size={22} className="mark" /> {t("intro.greeting")}
       </h1>
       <p className="intro-lede">{t("intro.lede")}</p>
 

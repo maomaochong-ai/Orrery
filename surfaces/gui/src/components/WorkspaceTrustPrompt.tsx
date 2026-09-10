@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AppMark } from "./AppMark";
 import { setWorkspaceTrusted, type WorkspaceCommandTrust } from "../api";
 
 export function WorkspaceTrustPrompt({
@@ -28,7 +29,7 @@ export function WorkspaceTrustPrompt({
   return (
     <div className="gate-overlay" role="dialog" aria-modal="true" aria-labelledby="workspace-trust-title">
       <div className="gate max-w-[560px]">
-        <div className="gate-mark">✦</div>
+        <div className="gate-mark"><AppMark size={28} /></div>
         <h2 id="workspace-trust-title">{t("workspace_trust.title")}</h2>
         <p className="gate-sub">
           {t("workspace_trust.sub")}

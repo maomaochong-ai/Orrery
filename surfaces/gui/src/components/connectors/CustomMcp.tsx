@@ -57,17 +57,17 @@ export const MCP_PRESETS: {
 export function mcpChip(s: McpServer) {
   const t = getI18n().t;
   const isOauth = s.auth === "oauth";
-  if (!s.enabled) return <span className={CHIP_OFF}>● {t("mcp.status_off")}</span>;
+  if (!s.enabled) return <span className={CHIP_OFF}><span className="dot" /> {t("mcp.status_off")}</span>;
   if (s.status === "authorizing")
-    return <span className={CHIP_WARN}>● {isOauth ? t("mcp.status_signing_in") : t("mcp.status_testing")}</span>;
+    return <span className={CHIP_WARN}><span className="dot" /> {isOauth ? t("mcp.status_signing_in") : t("mcp.status_testing")}</span>;
   // One healthy word (owner call 2026-08-30): connected and merely-tested both
   // read Ready — problems get their own chips; the plumbing is not the user's.
-  if (s.status === "connected") return <span className={CHIP_OK}>● {t("connector.ready")}</span>;
+  if (s.status === "connected") return <span className={CHIP_OK}><span className="dot" /> {t("connector.ready")}</span>;
   if (s.auth_hint || s.status === "needs_auth")
-    return <span className={CHIP_WARN}>● {t("mcp.status_needs_sign_in")}</span>;
-  if (s.status === "error") return <span className={CHIP_ERR}>● {t("mcp.status_error")}</span>;
-  if (s.last_test_at) return <span className={CHIP_OK}>● {t("connector.ready")}</span>;
-  return <span className={CHIP_OFF}>● {t("mcp.status_not_tested")}</span>;
+    return <span className={CHIP_WARN}><span className="dot" /> {t("mcp.status_needs_sign_in")}</span>;
+  if (s.status === "error") return <span className={CHIP_ERR}><span className="dot" /> {t("mcp.status_error")}</span>;
+  if (s.last_test_at) return <span className={CHIP_OK}><span className="dot" /> {t("connector.ready")}</span>;
+  return <span className={CHIP_OFF}><span className="dot" /> {t("mcp.status_not_tested")}</span>;
 }
 
 export function mcpStatusLine(s: McpServer): string {
@@ -864,7 +864,7 @@ export function McpServerDetail({
             className="px-4 py-2 text-[12px] text-ok"
             data-testid={`mcp-test-ok-${server.name}`}
           >
-            ✓ {t("mcp.test_ok", { count: server.tool_count ?? 0, rel: relTime(server.last_test_at, t) })}
+            <Icon name="check" size={12} /> {t("mcp.test_ok", { count: server.tool_count ?? 0, rel: relTime(server.last_test_at, t) })}
           </div>
         ) : null}
         {server.last_error && server.status !== "connected" && (

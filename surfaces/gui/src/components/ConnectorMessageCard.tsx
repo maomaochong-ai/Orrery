@@ -17,7 +17,7 @@ import { useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import type { MessageSource } from "../api";
 import { ConnectorBadge, hexToRgba, NEUTRAL } from "../connectors/ConnectorIcon";
-import { resolveConnector } from "../connectors/registry";
+import { resolveBrand } from "./BrandMark";
 import { intlLocale } from "../i18n";
 
 /** Coarse relative time from epoch seconds: "just now" / "5m ago" / "2h ago" / "3d ago" / a date. */
@@ -51,7 +51,7 @@ export function ConnectorMessageCard({
 }) {
   const [showIds, setShowIds] = useState(false);
   const { t } = useTranslation();
-  const { key, entry } = resolveConnector(source.connector);
+  const { key, mark } = resolveBrand(source.connector);
   const color = (brandColor || "").trim() || NEUTRAL;
   const soft = hexToRgba(color, 0.12) || "var(--line)";
   // Only the brand custom props on the article (NOT `color`, so the body keeps normal text color);
@@ -78,7 +78,7 @@ export function ConnectorMessageCard({
         title={ids}
         style={{ background: "var(--brand-soft)" }}
       >
-        <ConnectorBadge connector={{ logo: source.connector, brand_color: color }} size={20} title={entry.label} />
+        <ConnectorBadge connector={{ logo: source.connector, brand_color: color }} size={20} title={mark.label} />
         {showIds ? (
           <span className="font-mono text-[12px] text-faint">{ids}</span>
         ) : (
@@ -88,7 +88,7 @@ export function ConnectorMessageCard({
             </span>
             <span className="text-faint">·</span>
             <span className="text-[13px] font-medium">{source.sender_name}</span>
-            <span className="text-[11px] text-faint ml-0.5">{t("inbox.connector_via", { label: entry.label })}</span>
+            <span className="text-[11px] text-faint ml-0.5">{t("inbox.connector_via", { label: mark.label })}</span>
           </>
         )}
         <time className="ml-auto text-[11px] text-faint whitespace-nowrap" title={clockTime(source.ts)}>

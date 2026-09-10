@@ -56,7 +56,8 @@ import { addTurnUsage, emptyUsage, usageFromMessages } from "./usage";
 import { streamMode } from "./streamGate";
 import { InboxItemCard, approvalItemFromParked } from "./components/InboxItemCard";
 import { chooseFolder, isTauri, platformOS, startWindowDrag } from "./tauri";
-import { Icon } from "./components/Icon";
+import { Icon, type IconName } from "./components/Icon";
+import { AppMark } from "./components/AppMark";
 import { Sidebar } from "./components/Sidebar";
 import { ThinkingBlock, Transcript } from "./components/Transcript";
 import { Composer } from "./components/Composer";
@@ -91,10 +92,10 @@ const newId = () =>
 
 // Hero task suggestions — translated at call time (module scope can't see React hooks).
 // Keys live under `hero.suggest_*`; resolved in the component via useTranslation.
-const SUGGESTION_KEYS = [
-  { ico: "⚙", key: "hero.suggest_tests" },
-  { ico: "✦", key: "hero.suggest_overview" },
-  { ico: "↻", key: "hero.suggest_fix_build" },
+const SUGGESTION_KEYS: { ico: IconName; key: string }[] = [
+  { ico: "gear", key: "hero.suggest_tests" },
+  { ico: "sparkle", key: "hero.suggest_overview" },
+  { ico: "refresh", key: "hero.suggest_fix_build" },
 ];
 
 // Tools whose success means a new/changed file should show up under Artifacts right away.
@@ -1659,7 +1660,7 @@ export function App() {
         {overlay && (
           <div className="titlebar-drag" data-tauri-drag-region>
             <span className="titlebar-brand brand-wordmark">
-              <Icon name="logo" size={13} className="mark" /> {t("app.product_name")}<span className="beta-tag">BETA</span>
+              <AppMark size={13} className="mark" /> {t("app.product_name")}<span className="beta-tag">BETA</span>
             </span>
           </div>
         )}
@@ -1668,10 +1669,10 @@ export function App() {
             <span /><span /><span />
           </div>
         )}
-        {/* The real OpenWorker mark (6-point star, same as the app/tray icon) — the old
-            ✦ text glyph was a 4-point sparkle that read as another product's logo. */}
+        {/* The product's mark (6-point star, same as the app/tray icon) — the old
+            4-point sparkle text glyph read as another product's logo. */}
         <div className="boot-mark">
-          <Icon name="logo" size={38} />
+          <AppMark size={38} />
         </div>
         <div className="boot-text">
           {resumedExisting ? t("boot.restoring") : t("boot.starting")}
@@ -1727,9 +1728,10 @@ export function App() {
               className="text-[12px] text-faint px-0.5"
               data-testid="toast-dismiss"
               title={t("common.dismiss")}
+              aria-label={t("common.dismiss")}
               onClick={() => setRunToast(null)}
             >
-              ✕
+              <Icon name="x" size={12} />
             </button>
           </div>
           <div className="absolute left-3 right-3 bottom-1 h-[2px] rounded bg-line overflow-hidden">
@@ -2005,7 +2007,7 @@ export function App() {
                 ) : (
                   <div className="hero">
                     <h1 className="greeting">
-                      <span className="mark">✦</span>
+                      <AppMark size={30} className="mark" />
                       {agent === "chat" ? t("hero.chat_greeting") : t("hero.build_greeting")}
                     </h1>
                     {(
@@ -2013,7 +2015,9 @@ export function App() {
                         <div className="suggest-head">{t("hero.try_a_task")}</div>
                         {SUGGESTION_KEYS.map((s, i) => (
                           <div className="suggest" key={i} onClick={() => workspace && send(t(s.key))}>
-                            <span className="ico">{s.ico}</span>
+                            <span className="ico">
+                              <Icon name={s.ico} size={13} />
+                            </span>
                             {t(s.key)}
                           </div>
                         ))}

@@ -365,7 +365,7 @@ class PermissionEngine:
             if hit is not None:
                 return Decision(
                     False,
-                    f"refusing to modify OpenWorker's own settings: {hit}",
+                    f"refusing to modify Orrery's own settings: {hit}",
                     needs_user=False,
                 )
 

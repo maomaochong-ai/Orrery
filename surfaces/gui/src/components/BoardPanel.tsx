@@ -328,7 +328,7 @@ function ItemDetail({
                 onClick={() => onOpenWorker(detail.assignee)}
                 title={t("board.open_worker_session")}
               >
-                {detail.assignee} ↗
+                {detail.assignee} <Icon name="externalLink" size={11} />
               </button>
             ) : (
               detail.assignee

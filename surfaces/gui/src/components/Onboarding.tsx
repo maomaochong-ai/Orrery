@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Icon } from "./Icon";
+import { AppMark } from "./AppMark";
 import {
   cloudLogin,
   connectManaged,
@@ -322,7 +324,7 @@ export function Onboarding({ onDone }: { onDone: (next?: "work" | "gallery" | "a
           <section data-testid="ob-step-done" className="flex-1 min-h-0 flex flex-col overflow-y-auto">
             <div className="text-center">
               <div className="w-12 h-12 rounded-full bg-okSoft text-ok grid place-items-center mx-auto mb-3 text-[22px]">
-                ✓
+                <Icon name="check" size={16} />
               </div>
               <h1 className="text-[20px] font-semibold mb-1">{t("onboarding.youre_set_up")}</h1>
               <p className="text-[13px] text-muted mb-5">{t("onboarding.two_ways")}</p>
@@ -334,7 +336,7 @@ export function Onboarding({ onDone }: { onDone: (next?: "work" | "gallery" | "a
               data-testid="ob-cta-automation"
             >
               <span className="w-9 h-9 rounded-lg bg-accentSoft text-accent grid place-items-center text-[14px] shrink-0">
-                ◷
+                <Icon name="clock" size={16} />
               </span>
               <span className="flex-1 min-w-0 text-left">
                 <b className="block text-[13px]">{t("onboarding.cta_automation_title")}</b>
@@ -350,7 +352,7 @@ export function Onboarding({ onDone }: { onDone: (next?: "work" | "gallery" | "a
               data-testid="ob-start"
             >
               <span className="w-9 h-9 rounded-lg bg-accentSoft text-accent grid place-items-center text-[14px] shrink-0">
-                ✦
+                <AppMark size={24} />
               </span>
               <span className="flex-1 min-w-0 text-left">
                 <b className="block text-[13px]">{t("onboarding.cta_work_title")}</b>

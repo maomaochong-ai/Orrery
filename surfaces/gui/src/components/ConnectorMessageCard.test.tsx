@@ -28,9 +28,11 @@ describe("ConnectorMessageCard", () => {
     expect(screen.queryByText(/C0BD7KZ1AH5/)).toBeNull();
   });
 
-  it("renders the connector badge (registry SVG) brand-tagged by the connector id", () => {
+  it("renders the connector badge with the connector's brand glyph", () => {
     const { container } = render(<ConnectorMessageCard source={SOURCE} />);
-    expect(container.querySelector(".connector-badge svg")).not.toBeNull();
+    expect(container.querySelector(".connector-badge .connector-glyph")?.className).toContain(
+      "icon-[logos--slack-icon]",
+    );
     expect(container.querySelector(".connector-card[data-brand='slack']")).not.toBeNull();
   });
 
@@ -39,7 +41,9 @@ describe("ConnectorMessageCard", () => {
       <ConnectorMessageCard source={{ ...SOURCE, connector: "does-not-exist" }} />,
     );
     expect(container.querySelector(".connector-card[data-brand='fallback']")).not.toBeNull();
-    expect(container.querySelector(".connector-badge svg")).not.toBeNull();
+    expect(container.querySelector(".connector-badge .connector-glyph")?.className).toContain(
+      "solar--plug-circle",
+    );
   });
 
   it("swaps names → `channel_id · sender_id` on hover, and back on leave", () => {

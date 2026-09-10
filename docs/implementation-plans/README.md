@@ -1,4 +1,4 @@
-# Implementation Plans — OpenWorker i18n (zh-primary)
+# Implementation Plans — Orrery i18n (zh-primary)
 
 本目录存放按开发主题模块划分的实现方案，决策依据见
 [ADR 0001](/Users/zhugeyue/Desktop/project/bigdate/github-source-code/openworker/docs/adr/0001-i18n-zh-primary-shell-owned-language.md)。

@@ -178,7 +178,7 @@ export function InboxView({
               {tt("inbox.tab_configure")}
               {unroutedCount > 0 && (
                 <span className="text-[11px] px-1.5 rounded-full bg-warnSoft text-warnInk leading-4">
-                  ⚠ {unroutedCount}
+                  <Icon name="warning" size={12} /> {unroutedCount}
                 </span>
               )}
             </button>

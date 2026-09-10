@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { Icon } from "./Icon";
 import type { InboxItem } from "../api";
 import type { Item, QuestionOption } from "../types";
 import { humanizeApprovalTitle } from "../humanize";
+import { displayKind, displayPrompt } from "../locales/engine-prompts";
 import {
   approvalActionLabels,
   PreviewBlock,
@@ -160,8 +162,8 @@ function QuestionBlock({ spec, onAnswer }: { spec: QSpec; onAnswer: (a: string) 
                 "flex items-center gap-2 text-[13px] " + (on ? "text-accent font-medium" : "text-ink font-medium")
               }
             >
-              {multi && on && <span className="text-accent text-[11px] leading-none">✓</span>}
-              <span className="min-w-0 truncate">{o.label}</span>
+              {multi && on && <Icon name="check" size={11} className="text-accent leading-none" />}
+              <span className="min-w-0 truncate">{displayPrompt(t, o.label)}</span>
               {o.recommended && recommendedTag}
             </span>
             {o.description && (
@@ -200,8 +202,8 @@ function QuestionBlock({ spec, onAnswer }: { spec: QSpec; onAnswer: (a: string) 
                   className={OPT_BASE + " " + (on ? OPT_ON : OPT_OFF)}
                   onClick={() => pick(o)}
                 >
-                  {multi && on && <span className="text-accent text-[11px] leading-none">✓</span>}
-                  {o.label}
+                  {multi && on && <Icon name="check" size={11} className="text-accent leading-none" />}
+                  {displayPrompt(t, o.label)}
                 </button>
               );
             })}
@@ -286,8 +288,11 @@ function QuestionCard({
           </button>
         )}
         <span className={grouped ? "text-accent" : undefined}>
-          {spec.header ||
-            (grouped ? t("inbox.question_n", { n: step + 1 }) : t("inbox.question_label"))}
+          {spec.header
+            ? displayPrompt(t, spec.header)
+            : grouped
+              ? t("inbox.question_n", { n: step + 1 })
+              : t("inbox.question_label")}
         </span>
         {grouped && (
           <>
@@ -296,13 +301,13 @@ function QuestionCard({
             {next && (
               <>
                 <span>·</span>
-                <span>{(next.header || t("inbox.question_n", { n: step + 2 })) + " ›"}</span>
+                <span>{(next.header ? displayPrompt(t, next.header) : t("inbox.question_n", { n: step + 2 })) + " ›"}</span>
               </>
             )}
           </>
         )}
       </div>
-      <div className="text-[14px] font-semibold mt-0.5 leading-snug">{spec.question}</div>
+      <div className="text-[14px] font-semibold mt-0.5 leading-snug">{displayPrompt(t, spec.question)}</div>
       {item.body ? (
         <div className="text-[13px] text-muted mt-1 whitespace-pre-wrap">{item.body}</div>
       ) : null}
@@ -359,8 +364,8 @@ export function InboxItemCard({
         </div>
       ) : isQuestion ? null : ( // QuestionCard owns its header + title (stepper needs them)
         <>
-          <div className={SEC}>{item.kind}</div>
-          <div className="text-[14px] font-semibold mt-0.5 leading-snug">{item.title}</div>
+          <div className={SEC}>{displayKind(t, item.kind)}</div>
+          <div className="text-[14px] font-semibold mt-0.5 leading-snug">{displayPrompt(t, item.title)}</div>
         </>
       )}
       {item.kind === "approval" && item.data?.tool === "save_skill" ? (

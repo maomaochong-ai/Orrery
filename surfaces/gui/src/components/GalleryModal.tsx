@@ -11,7 +11,7 @@ import {
   type GalleryDetail,
   type GalleryPersona,
 } from "../api";
-import { BrandIcon } from "./brandIcons";
+import { BrandGlyph } from "./BrandMark";
 import { Icon } from "./Icon";
 import { Markdown } from "./Markdown";
 import { PersonaHero } from "./PersonaHero";
@@ -41,7 +41,7 @@ function sourceOf(p: GalleryPersona): Exclude<Source, "all"> {
 function ConnectorChip({ name }: { name: string }) {
   return (
     <span className={CHIP + " inline-flex items-center gap-1"}>
-      <BrandIcon name={name} size={12} />
+      <BrandGlyph id={name} size={12} />
       {name}
     </span>
   );
@@ -355,7 +355,7 @@ export function GalleryModal({
                       {detail.recommends!.map((r) => (
                         <div key={r.kind + r.ref} className="flex items-baseline gap-2">
                           <span className={CHIP + " inline-flex items-center gap-1 shrink-0"}>
-                            <BrandIcon name={r.ref} size={12} />
+                            <BrandGlyph id={r.ref} size={12} />
                             {r.ref}
                             {r.tier === "core" ? ` · ${t("gallery.core_tag")}` : ""}
                           </span>

@@ -8,10 +8,11 @@ export function isProjectScoped(p?: { requires_folder?: boolean }): boolean {
   return p?.requires_folder === true;
 }
 
-// Persona naming: the product is "OpenWorker"; the personas are a "Coworker" family — Coworker
-// (general), Code Coworker, Ops Coworker. In lists/chrome we use the SHORT label (Coworker / Code /
-// Ops); the persona detail page uses the FULL family name. Backend names are left untouched (the
-// API + tests keep "OpenWorker" / "Ops Coworker"); this is purely the display layer.
+// Persona naming: the product is branded Orrery (仪象台); the personas are a "Coworker" family —
+// Coworker (general), Code Coworker, Ops Coworker. In lists/chrome we use the SHORT label
+// (Coworker / Code / Ops); the persona detail page uses the FULL family name. The engine's own
+// identifiers are left untouched (the API + tests keep the "Coworker" family names); this is
+// purely the display layer.
 //
 // The BUILTIN personas ship English names + taglines in their manifests, which is not UI copy we
 // can translate there — so the display layer resolves them through the `personaNames.<id>` catalog

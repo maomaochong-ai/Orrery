@@ -25,6 +25,7 @@ import {
 import { chooseFolder } from "../tauri";
 import { ConnectorBadge } from "../connectors/ConnectorIcon";
 import { fullPersonaName, personaDescription, personaTagline } from "../personaScope";
+import { modeLabel } from "../permissionModes";
 import { Icon } from "./Icon";
 import { Markdown } from "./Markdown";
 import { Toggle } from "./Toggle";
@@ -357,7 +358,8 @@ export function PersonaView({
             )}
             {detail.default_permission_mode && (
               <div>
-                <span className="text-faint">{t("persona.default_mode_label")}</span> · {detail.default_permission_mode}
+                <span className="text-faint">{t("persona.default_mode_label")}</span> ·{" "}
+                {modeLabel(detail.default_permission_mode)}
               </div>
             )}
             <div>

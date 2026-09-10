@@ -61,7 +61,7 @@
 - 规则 B（句子检测）：zh 叶子值经"品牌/单位/占位符剥离"后仍含 ≥4 个连续拉丁词 → 命中。
 - 豁免清单（初始版来自 2026-09-09 实测的 20 个合法雷同值，分类收录）：
   - 语言自名：`中文` / `English`；
-  - 品牌与产品名：OpenWorker、coworker、MCP、Slack、GitHub…；
+  - 品牌与产品名：OpenWorker、coworker、MCP、Slack、GitHub…（**行内修订 2026-09-11，0003**：对外品牌已成为 `Orrery` / `仪象台`，两者均在豁免表内；`OpenWorker` **继续保留** —— 它仍是事实对象：`OpenWorker Cloud`、`@OpenWorker` 机器人、`~/OpenWorker` 路径。以 `hygiene-allowlist.ts` 为准）；
   - 平台/格式名：macOS、Windows、JSON、oauth、mcp、v{{version}}；
   - 占位符与路径/URL 形态：`~/OpenWorker`、`owner/repo`、`https://github.com/…`、`/path/to/…`、`{{first}} +{{more}}` 等；
   - 纯单位/插值模板：`{{value}} tokens`、`v{{version}} · {{publisher}}`（无实义英文词）。
@@ -215,3 +215,221 @@ cd surfaces/gui && npx vitest run     # 28 文件 / 201 用例全绿（含新增
 - **英文输出零变化**：17 条 manifest 助手的 en 目录值逐条与 manifest 英文比对，short / tagline / description **全部一致**（无一条改写）。
 - **唯一有意的英文变化**：`cowork`（即默认「同事」）在**侧边栏筛选下拉**里的短名从后端品牌串 `OpenWorker` 改为助手族短名 `Coworker`——顶栏与会话副标题早就在用同一 helper 输出 `Coworker`，此前只有这个下拉在漏网显示品牌串。改后英文界面自身也一致了（中文界面则为「同事」）。
 - 补充 `ops` 的中英长简介：此前目录里缺 `description`，详情页只能回落到英文散文；现在中英都走目录（en 值与 manifest 原文一致，英文无变化）。
+
+---
+
+## 修订 C（2026-09-11，编号 4）
+
+> 触发：修一处真实缺陷时发现，G2 只看得见「调用形态」的键引用。该缺陷正是从这个盲区漏进主干的。
+
+### 决定 18（新增 G2 第二遍扫描）：键字面量按「命名空间锚定」全量普查
+
+- **问题**：G2 的四条正则匹配的是 `t("…")` / `<Trans i18nKey="…">` 这类**调用形态**。但键还可能由数据携带、或落在表达式里：
+  - `textKey: "app.notice.error_detail"`（数据属性取值）
+  - `… ? "app.notice.rate_limited" : "app.notice.error_detail"`（三元分支）
+- **实证**：`surfaces/gui/src/itemsFromMessages.ts` 用三元表达式选取错误提示键，引用 `app.notice.error_detail`；该键**在 en 与 zh 目录里都不存在**（`git show HEAD:surfaces/gui/src/locales/zh.json` 可复核）。结果是一条测试断言它存在、界面却回退原始 key——正是 G2 想消灭的「原始 key / 落回 en」。旧 G2 对同一处**完全沉默**（负向对照已复现）。
+- **决定**：G2 增加第二遍扫描，不再猜测「谁在引用键」，改为**凡是长得像键、且首段命中目录已有命名空间**的字面量，都必须真实存在于目录。命名空间集合**取自目录本身**（`enLeafSet ∪ zhLeafSet` 的首段，当前 56 个：`app` / `settings` / `board` …），因此新增命名空间自动纳入，无需维护清单。
+- **为什么这样不会变成噪声**（决定 10 的教训：G4 曾因「猜什么算文案」而被噪声吃满）：域名（`console.aws.amazon.com`）、Tailwind 类串（`mb-2.5`）、localStorage 键（`ocw.flag.*`）、文件名（`common.js`，另以扩展名白名单排除）的首段都不等于任何已有命名空间。落地前实测：89 个源文件 / **1823 条字面量**，**误报 0**。
+- **配套**：新增检测器自测 `G2·检测器`，用合成源码同时钉住「数据属性 / 三元分支被普查」与「四类噪声不被卷入」，防这条网日后被改松。
+
+### 修订 C 的验证口径（本日实际跑过）
+
+```bash
+cd surfaces/gui && npx tsc --noEmit   # 0 错误
+cd surfaces/gui && npx vitest run     # 28 文件 / 202 用例全绿（较修订 B +1：新增 G2·检测器）
+```
+
+- **负向对照（已复现）**：从 `zh.json` 删掉 `app.notice.error_detail` 后重跑，G2 **失败**，报错点名 `itemsFromMessages.ts: app.notice.error_detail`；同时旧的 `missing` 断言**仍然通过**——证明这条网抓到的确实是旧网看不见的那一类。
+- **补齐词条**：zh `错误：{{error}}`（en 为 `Error: {{error}}`），插值参数 `error` 与调用点一致。
+
+---
+
+## 修订 D（2026-09-11，编号 5）
+
+> 触发：owner 报「上下文压缩在中文环境下显示英文」——`Context compacted — earlier turns were
+> summarized`。查下去发现不是漏译一条词条，而是一整类**历史标记**在中文界面里必然回放英文。
+
+### 决定 19：历史标记的「冻结英文句」识别表（`src/locales/legacy-notices.ts`）
+
+- **问题（一类，不是一个）**：会话记录里的 notice 标记由后端写入。新版本写结构字段
+  （`reason` / `mode` / `model`），前端据此取词条；**旧版本只写英文句子**。前端遇到旧标记时
+  结构字段为空，各分支就回退到 `text` 原样渲染——也就是那条历史英文。这不是漏译，而是
+  「旧磁盘值没人认得」。
+- **实测（本机真实会话库）**：`compacted` 5 条、`mode_switch` 3 条，**均只有英文句子、无结构字段**；
+  对照：`interrupted`、`mode_notice` 的键是**无条件**取的，不受影响（同一批数据能正确中文化）。
+  命中面比报告的更宽：旧 `mode_switch` 同样会在中文界面显示 `Plan is on.`。
+- **决定**：新增 `surfaces/gui/src/locales/legacy-notices.ts`，用**逐字节一致**的冻结句子 →
+  结构值映射认出旧标记，随后与其它 notice 一样交给目录用当前语言重讲：
+  - `LEGACY_COMPACTED_REASON`：`summarize`（取 `context_compacted_here`）/ `trim`（取 `context_trimmed`）
+  - `LEGACY_SWITCH_MODE`：`discuss` / `plan` / `interactive` / `bypass-approvals` / `auto-approve`
+  - 认不出的句子**仍然**画分隔线（“上下文已压缩”不可能与句子矛盾），只是用通用措辞，
+    而不是裸英文。模式标记认不出时**不猜**，原样留着。
+- **为何这张表在 `locales/` 而不在组件旁**：这些英文句是**磁盘值，不是 UI copy**。放进
+  en.json/zh.json 就会被当成可翻译词条，以后一改词条就静默弄丢历史识别；放在组件旁又会被
+  G4 当成漏网的硬编码文案。表本身是「关于文案的表」。
+- **代价**：`collectSources()` 本就跳过整个 `locales/`，于是这个目录成了 G4 的盲区。豁免
+  **必须是封闭集合**：新增 `G4·locales 白名单` 测试，把该目录下的非目录源文件钉成一个显式
+  名单（当前 3 个：`hygiene-allowlist.ts` / `legacy-notices.ts` / `test-t.ts`），多一个就红。
+- **已知未覆盖（有意识记录，非遗漏）**：`auto_approve_paused`（句子内嵌连击次数）与
+  `model_switch`（句子内嵌型号）的旧标记仍需从散文里**取值**，靠正则抠数字/型号是猜；本机
+  真实会话库里这两类**旧标记各 0 条**。因此本轮只认「整句就是一个枚举」的两类，其余原样
+  回放（诚实但不理想），待真实命中再补。
+
+### 修订 D 的验证口径（本日实际跑过）
+
+```bash
+cd surfaces/gui && npx tsc --noEmit   # 0 错误
+cd surfaces/gui && npx vitest run     # 28 文件 / 205 用例全绿（较修订 C +3）
+```
+
+- **识别表逐条对了磁盘**：把 `legacy-notices.ts` 里的字面量与真实会话库的 notice 句子集合作差，
+  表内 7 条均能在磁盘找到，磁盘上无表外句子（本机范围内）。
+- **新增用例**：压缩标记按 `reason` 分派、旧标记按句子恢复、语句未知时仍给通用措辞、
+  模式标记按 `mode`/句子恢复、未写过的语句不猜。
+
+---
+
+## 修订 E（2026-09-11，编号 6）
+
+> 触发：接着上一条排查（「压缩显示英文」）往下拉拉头，发现压缩**成功**的那条标记确实修好了，
+> 但同一类文案里另一半漏了：**引擎自己拼的英文句子**。中文界面下压缩**失败**时的提问、入箱卡片
+> 标题、选项文字、小节抬头都仍是英文。
+
+### 决定 20：引擎自拟提示的「原文→词条」识别表（`src/locales/engine-prompts.ts`）
+
+- **问题的性质**：这一类比历史标记更隐蔽。引擎（`coworker/`）在运行时**自己拼**面向用户的句子——
+  `f"Install {name}?"`、`Compaction`、`Grant access to a folder?`、`Retry`……它们随物品写进 Inbox。
+  到底是谁写的决定它该不该翻译：它代表**我们的产品在向用户说话**，所以中文界面下必须说中文。
+- **为何不在引擎里改成中文**：引擎不知道语言（语言由 shell 拥有，ADR 0001）；而且**已经落库的
+  旧物品改不了**。在渲染层识别原文、用**当前语言**重讲一遂，新旧物品一起复原，也不依赖重启 ——
+  与决定 19 同一条思路（同一个 `displayPrompt()` 出口）。
+- **决定**：新增 `src/locales/engine-prompts.ts`，两张表：
+  - `ENGINE_PROMPT_KEYS`：固定句子 → 词条。本轪 9 条，含 owner 报告的那句压缩失败提问、
+    它的两个选项、以及 5 个入箱卡片标题（`Grant access to a folder?` / `Approve the plan?` /
+    `Create this team?` / `Approve the proposed work items?` / `Install a tool?`）。
+  - `INBOX_KIND_KEYS`：渲染层直接印的 `InboxItem.kind`（线上标识符，但会当小节抬头显示）。
+  - 模板类（`Install {name}?`）单独一条正则，先取值再交给目录插值。
+- **两条硬规矩**：
+  1. 表中键必须与引擎写出的字符串**逐字节一致**（含破折号 —— 与弯撇号）；对不上只退回英文
+     原文，不崩、不丢信息。**宁可显示英文，也不显示句式乱掉的中文**。
+  2. 模型自拟的文字（用户真正问的问题、工具名、文件路径）**不在表里**，原样透传 ——
+     它们是内容而不是界面文案（同决定 13 / `humanize.ts` 的原则）。
+- **提交值必须是原文**：屏幕上显示「重试」，点下去回给引擎的仍是 `Retry`（`engine.py` 按字面
+     比较 `answer != "Retry"`）。翻译只发生在显示层；改错了这里会静默把引擎的选项分支打空。
+- **代价与守卫（G8）**：这类文案的特殊风险不是「写错了」，而是「之后悄悄地对不上了」——引擎在
+  Python、渲染在 TS，两边只能靠字符串约会。新增 `G8` 测试把它钉住：
+  - 识别表 ↔ 引擎源码：逐条在 `coworker/**.py` 里找得到（**已做负向对照**：改一个字→红并点名）；
+  - 识别表 ↔ 双语目录：引用的每个词条 en/zh 都存在；
+  - `kind` 词表 ↔ `api.ts` 的真实取值：多一个就红；
+  - `legacy-notices.ts`（决定 19）的 7 条旧句子**被冻住**：只允许增加，不允许改或删。
+- **一处实测过的坑**：引擎会把一句话折成两行（Python 相邻字符串字面量自动拼接），源码里的整句
+  其实是 `"…history. " "How should I proceed?"`。守卫比较前必须先把这种拼接缝去掉（否则把换行
+  误报成漂移）；这一条是 G8 第一次跑就报出来、才补上的。
+
+### 修订 E 的验证口径（本日实际跑过）
+
+```bash
+cd surfaces/gui && npx tsc --noEmit   # 0 错误
+cd surfaces/gui && npx vitest run     # 30 文件 / 217 用例全绿（较修订 D +2 文件 / +12 用例）
+```
+
+- **新增用例 5 条**（`src/locales/engine-prompts.test.ts`）：中文下压缩提问及其选项/标签说中文、
+  英文下与引擎原文**逐字相同**（英文用户零变化）、带参数的提示按目录插值、未登记文字原样透传、
+  选项的提交值仍是原文。
+- **G8 负向对照已做**：把表内 `Retry` 改成 `Retryy`，测试立即红并点名是「识别表原文在 coworker/
+  下已找不到」；恢复后 9 条全绿——证明守卫不是空跑。
+- **英文界面零变化**：在 `en` 资源下把表内每一条都跑了一遂，结果与原文逐字相等（已写入用例）；
+  vitest 全局 setup 本就只加载 en 资源，因此既有英文断言不受影响。
+
+### 仍已知未覆盖（有意记录，非遗漏）
+
+- `auto_approve_paused`（内嵌连击次数）与 `model_switch`（内嵌型号）的**旧**标记需从散文里取值，
+  靠正则抠数字/型号是猜；本机真实会话库这两类旧标记各 0 条（同决定 19）。
+- 更彻底的做法是让引擎改发**键名/结构字段**（那时识别表对应行即可删除）。在那之前，
+  `engine-prompts.ts` 是渲染层的唯一收敛点。
+
+---
+
+## 修订 F（2026-09-11，编号 7）
+
+> 触发：owner 截图——中文界面的输入框下方，模式胶囊上直接显示 `bypass-approvals`。
+>
+> 这一串不是「没译」，而是**取值与查表对不上，界面把服务端的内部标识符吐到了屏幕上**。
+
+### 决定 21：模式的「名字」只有一个出口（新增 `src/permissionModes.ts`）
+
+- **事实**：服务端规范值是 `Mode.BYPASS_APPROVALS = "bypass-approvals"`
+  （[permissions.py](/Users/zhugeyue/Desktop/project/bigdate/github-source-code/openworker/coworker/permissions.py)），
+  而 [Composer.tsx](/Users/zhugeyue/Desktop/project/bigdate/github-source-code/openworker/surfaces/gui/src/components/Composer.tsx)
+  的 `PERMISSION_OPTIONS` 写的是**旧别名** `auto`。后端对旧别名有兼容（`_missing_()` 把 `auto` 归一为
+  `bypass-approvals`），**renderer 反过来只认旧别名**——于是 `{current ? t(current.label) : mode}`
+  里的 `current` 是 `undefined`，屏幕上就是原始 id；同一行的悬停 title 同病。选择器当前不提供的
+  `plan` / `custom` 两个模式更彻底：**一个名字都没有**，谁来渲染都会漏 id。
+- **新增的缺陷类别（第 4 类）**：修订 A 管「漏译」，修订 B 管「有译文没接线」，本修订管的是
+  **「服务端认识、界面不认识」**——取值漂移把内部标识符变成了可见文案。这类文案不会被词表盘点
+  发现（它根本不在词表里），只会被**眼睛**发现，所以必须用**枚举驱动**的守卫兜住（见 G9）。
+- **决定**：新增
+  [permissionModes.ts](/Users/zhugeyue/Desktop/project/bigdate/github-source-code/openworker/surfaces/gui/src/permissionModes.ts)
+  作为模式名的**唯一出口**：
+  - `MODE_LABEL_KEY` / `MODE_DESCRIPTION_KEY` 覆盖服务端 `Mode` 枚举的**每一个**值（含选择器暂不提供的
+    `plan` / `custom`——隐藏的是**入口**，不是**名字**）；
+  - `normalizeMode()` 把遗留拼写 `auto` 归一到 `bypass-approvals`（与后端 `_missing_` 同口径：旧会话、
+    旧配置里存的就是旧名）；库不认识的取值**原样返回**，不崩、不猜；
+  - `modeLabel()` / `modeDescription()` 用**函数内** `getI18n().t()` 取当前语言（决定 6 禁止模块级固定
+    语言）；**只有当这个构建压根不认识该模式时**才回退原始值；
+  - 接线点：`Composer.tsx`（选项值改规范值、查表前先归一、胶囊 + 悬停 title + 菜单勾选共用一个出口、
+    删掉本地那份从不执行的 `modeLabel()`）、[PersonaView.tsx](/Users/zhugeyue/Desktop/project/bigdate/github-source-code/openworker/surfaces/gui/src/components/PersonaView.tsx)
+    （助手详情的「默认权限模式」）、模式通知（`{{mode}}已开启。` 的插值）。
+- **不变量**：**组件不得自行查模式表，也不得直接渲染 `default_permission_mode` / `mode` 的取值。**
+  与 persona 名（决定 14–17）同构：取值是内容，名字是界面文案。
+
+### 决定 22：同一个模式只允许一个中文名
+
+- **事实**：修之前 `bypass-approvals` 在界面上有三个中文说法（选择器「绕过审批」、旧通知族「跳过批准」、
+  审批卡「跳过批准模式」），`auto-approve` 有「自动批准」与「自动审批」两族。同一个开关在三处叫三个
+  名字，用户会以为是三件不同的事。
+- **决定**：`composer.mode.*` 为**唯一权威族**；旧通知族 `app.notice.mode.*` **退役**，模式通知改为
+  `{{mode}}已开启。` + `modeLabel()` 插值；审批卡的运行态措辞与设置页的开关说明一律对齐到同一个名字。
+- **收口后的名字表**：
+
+| 服务端取值 | 英文 | 中文 |
+|---|---|---|
+| `discuss` | Discuss | 讨论 |
+| `plan` | Plan first | 先出计划 |
+| `interactive` | Ask for approval | 需审批 |
+| `bypass-approvals`（旧别名 `auto`） | Bypass approvals | 绕过审批 |
+| `auto-approve` | Auto-approve | 自动审批 |
+| `custom` | Custom | 自定义 |
+
+- **边界**：「跳过审批**卡片**」「已**自动批准**（某个动作）」这类句子讲的是**动作**，不是**模式名**，
+  保持原样——统一管的是模式名槽位，不是所有含「批准」的句子。
+- **不做的事**：英文文案一字未动（`e2e/composer.spec.ts` 断言 `Ask for approval` / `Bypass approvals`）；
+  本轮只统一中文，并让通知与选择器共用出口（`e2e/notice-replay-zh.spec.ts` 的模式通知断言随之改为
+  与选择器同名）。
+
+### 修订 F 的验证口径（本日实际跑过）
+
+```bash
+cd surfaces/gui && npx tsc --noEmit   # 0 错误
+cd surfaces/gui && npx vitest run     # 30 文件 / 217 用例全绿（含本轮新增 permissionModes.test.ts 6 条）
+```
+
+- **新增守卫 G9**
+  （[permissionModes.test.ts](/Users/zhugeyue/Desktop/project/bigdate/github-source-code/openworker/surfaces/gui/src/permissionModes.test.ts)）
+  断言四件事：① **解析服务端 `Mode` 枚举**（连同 `_missing_` 里的旧拼写）→ 每个取值都必须有名字；
+  ② 每个名字键在 en+zh 都存在、非空，且 zh 必须含中日韩字符（英文拷贝即失败）；③ 在两种语言下
+  `modeLabel()` 对**每一个**服务端取值都不返回它自己（正是 owner 看到的那串）；④ 旧拼写 `auto` 与
+  规范值解析成同一个名字；库不认识的取值原样回退但不崩。
+- **为什么锚在服务端枚举**：再抄一份取值名单等于又造一个会漂移的真相源——本轮翻车的根因正是
+  「两边各有一份取值表」。G9 直接读 `coworker/permissions.py`。
+- **负向对照已做**：把 `MODE_LABEL_KEY` 里的 `custom` 删掉 → 测试立即红并点名（`unnamed modes: custom`）；
+  恢复后 6 条全绿。
+- **计数说明**：修订 E 记录的 30 文件 / 217 用例**已经包含**本轮 `permissionModes.test.ts` 的 6 条
+  （两处修复同批跑测），本修订补记，故计数不变。
+
+### 仍已知未覆盖（修订 F，有意记录）
+
+- `plan` / `custom` 两个模式**有名字、无入口**（选择器不提供）：本轮只保证「一旦出现就显示中文」；
+  是否开放入口是产品决定，与 i18n 无关。
+- 模式**副标题**（`_desc`）在双语下都存在，但守卫只断言「存在且 zh 不是英文拷贝」，不校验语气与
+  术语一致——机器判不了。

@@ -261,7 +261,7 @@ export function SkillsTab({
             aria-label={t("common.dismiss")}
             onClick={() => setNotice(null)}
           >
-            ✕
+            <Icon name="x" size={12} />
           </button>
         </div>
       ) : null}

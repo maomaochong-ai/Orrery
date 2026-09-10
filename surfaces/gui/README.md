@@ -50,3 +50,26 @@ npm run tauri dev  # builds the shell, launches the window, starts the server
 npx tsc --noEmit && npx vitest run   # typecheck + unit
 npx playwright test                  # hermetic e2e (mocked /v1 + WS, no Python needed)
 ```
+
+## Icons and brand marks
+
+Every visual mark in this surface comes from one of exactly three outlets — there is no fourth,
+and nothing draws its own `<svg>` (ADR [0005](../../docs/adr/0005-icon-source-unification.md)):
+
+| Outlet | For | Source |
+| --- | --- | --- |
+| `src/components/Icon.tsx` | interface icons | Iconify `solar`, one weight |
+| `src/components/BrandMark.tsx` | third-party brand marks | Iconify `logos` (colour) / `simple-icons` (monochrome) |
+| `src/components/AppMark.tsx` | our own product mark | `src/brand/mark.ts`, geometry only |
+
+Add an icon by extending the outlet's name union and mapping table — never by pasting an SVG into
+a feature component. Brand marks are looked up through `resolveBrand(connectorId)` rather than
+hand-listed per connector, so a new connector gets its mark from the table or the neutral
+fallback.
+
+```bash
+python3 scripts/icon_guard.py --dist dist   # from the repo root; run after `npm run build`
+```
+
+The guard enforces the table above (plus that the shipped app-icon family still carries the mark);
+it runs in CI as the `icon-guard` job.

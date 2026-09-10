@@ -387,6 +387,25 @@ export async function mockApi(page: import("@playwright/test").Page) {
       }
     } catch { /* ignore */ }
   });
+  // Pin the UI language to English for the whole run.
+  //
+  // The product default is zh and the shell owns the language (ADR 0001) — but there is no
+  // shell in these specs, so without this all 222 tests in 73 files would render Chinese
+  // while still asserting English copy, and fail on locators rather than on behaviour.
+  //
+  // `openworker.lang` is the only language override reachable from a plain browser: it is the
+  // retired pre-i18n key, still honoured on the non-Tauri path for the one-time upgrade. Leaning
+  // on a retired key is deliberate — it keeps this to one line instead of rewriting the hundreds
+  // of copy-based locators (getByText / getByRole with a `name`, etc.). lang-pin.spec.ts fails
+  // loudly if this lever ever stops working.
+  //
+  // This does NOT satisfy the ADR 0002 convention (assert via `data-testid` or i18n keys, not
+  // literal copy); it only makes the suite deterministic. That coupling is tracked as debt.
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem("openworker.lang", "en");
+    } catch { /* ignore */ }
+  });
   const subscriptions: any[] = [
     // One existing subscription (a non-pinned session) so the Slack page's per-workspace
     // "Listening" row has an entry. Relay-mode channels are team-qualified (slack:T…/C…).
@@ -1080,22 +1099,12 @@ export async function mockApi(page: import("@playwright/test").Page) {
         const anyWs = ws as any;
         if (msg.mode === "auto-approve" && !anyWs.__modeNoticeShown) {
           anyWs.__modeNoticeShown = true;
-          send("mode_notice", {
-            title: "Auto-approve is on.",
-            text:
-              "Auto-approve uses a model to let routine actions through without asking; " +
-              "anything it isn't sure about still comes to you. It cuts interruptions but " +
-              "still carries some risk i.e. a command it allows still reaches anything you " +
-              "can. These are model judgments, and not guarantees.",
-          });
+          // i18n (ADR 0002): like the real server, ship `kind` only — the copy lives in
+          // the catalog, so a language switch re-renders correctly.
+          send("mode_notice", { kind: "auto_approve" });
         } else {
-          const labels: Record<string, string> = {
-            discuss: "Discuss",
-            interactive: "Ask for approval",
-            "bypass-approvals": "Bypass approvals",
-            "auto-approve": "Auto-approve",
-          };
-          send("mode_notice", { text: `${labels[msg.mode] || msg.mode} is on.` });
+          // Later switches: the server sends the mode enum and the renderer names it.
+          send("mode_notice", { kind: "mode_switch", mode: msg.mode });
         }
       } else if (msg.type === "set_model") {
         // Mid-session switch: the server applies it and broadcasts the persisted marker.

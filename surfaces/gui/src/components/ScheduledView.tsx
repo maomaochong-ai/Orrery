@@ -137,7 +137,7 @@ export function ScheduledView({ onOpenRun, onRunNow, initialOpenId }: Props) {
       </div>
 
       <div className="text-[12px] text-faint flex gap-1.5 mb-4">
-        <span aria-hidden>ⓘ</span>
+        <Icon name="info" size={13} />
         <span>{t("automations.server_hint")}</span>
       </div>
 
