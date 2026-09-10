@@ -30,6 +30,10 @@ use tauri::{
 use tauri_plugin_autostart::ManagerExt;
 use uuid::Uuid;
 
+/// Shell-side native copy table (tray menu) + supported language codes. zh is the product
+/// default (docs/adr/0001); the renderer owns the full i18next catalogs.
+mod shell_i18n;
+
 /// The sidecar server child — killed on exit (orphaned servers have bitten us before).
 struct ServerProcess(Mutex<Option<Child>>);
 /// The active keep-awake guard while keep-awake is on (None when off). Dropping the guard
@@ -243,23 +247,53 @@ fn server_log_file() -> Option<std::fs::File> {
     std::fs::File::create(&path).ok()
 }
 
-fn read_keep_awake_pref() -> bool {
+/// Read the whole desktop prefs file (`desktop.json`) as JSON — `{}` when missing/illegal.
+fn read_prefs() -> serde_json::Value {
     std::fs::read_to_string(desktop_prefs_path())
         .ok()
         .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
-        .and_then(|v| v.get("keep_awake").and_then(|b| b.as_bool()))
-        .unwrap_or(false)
+        .unwrap_or_else(|| serde_json::json!({}))
 }
 
-fn write_keep_awake_pref(enabled: bool) {
+/// Write the whole desktop prefs file, creating the state dir when needed.
+fn write_prefs(prefs: &serde_json::Value) {
     let path = desktop_prefs_path();
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
-    let _ = std::fs::write(
-        &path,
-        serde_json::json!({ "keep_awake": enabled }).to_string(),
-    );
+    let _ = std::fs::write(&path, prefs.to_string());
+}
+
+fn read_keep_awake_pref() -> bool {
+    read_prefs()
+        .get("keep_awake")
+        .and_then(|b| b.as_bool())
+        .unwrap_or(false)
+}
+
+/// Merge-write: preserves sibling fields (e.g. `lang`) — never clobbers the whole file.
+fn write_keep_awake_pref(enabled: bool) {
+    let mut prefs = read_prefs();
+    prefs["keep_awake"] = serde_json::json!(enabled);
+    write_prefs(&prefs);
+}
+
+/// The user's persisted language choice — `Some` only when explicitly chosen and supported.
+/// `None` means "never chosen": the product default (zh, see [`shell_i18n::DEFAULT_LANG`])
+/// applies, and the renderer may still honour a one-time legacy localStorage migration.
+fn read_lang_pref() -> Option<String> {
+    read_prefs()
+        .get("lang")
+        .and_then(|v| v.as_str())
+        .filter(|lang| shell_i18n::is_supported(lang))
+        .map(String::from)
+}
+
+/// Merge-write the language choice, preserving sibling fields (e.g. `keep_awake`).
+fn write_lang_pref(lang: &str) {
+    let mut prefs = read_prefs();
+    prefs["lang"] = serde_json::json!(lang);
+    write_prefs(&prefs);
 }
 
 // -- keep-awake: hold off idle + system sleep so the scheduler keeps firing -------------------
@@ -389,6 +423,23 @@ fn set_keep_awake(state: tauri::State<KeepAwake>, enabled: bool) -> bool {
     let on = guard.is_some();
     write_keep_awake_pref(on);
     on
+}
+
+#[tauri::command]
+fn get_language() -> Option<String> {
+    // Shell-owned SoT: desktop.json `lang`. `None` = never explicitly chosen → the product
+    // default (zh) applies; the renderer can then honour a one-time legacy migration.
+    read_lang_pref()
+}
+
+#[tauri::command]
+fn set_language(app: tauri::AppHandle, lang: String) -> Result<(), String> {
+    // Normalize first: unsupported input falls back to the product default (zh), so a stale
+    // renderer can never persist an invalid code.
+    let lang = shell_i18n::normalize(&lang);
+    write_lang_pref(lang);
+    // The tray is native copy: rebuild it in the new language right away.
+    set_tray_language(&app, lang).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -697,6 +748,46 @@ async fn install_update(
     app.restart();
 }
 
+/// Build the tray menu (Open / Settings / Quit) in a language. Menu item ids stay stable
+/// ("open"/"settings"/"quit"), so replacing the menu keeps the tray's event handler wired.
+fn tray_menu<R: tauri::Runtime, M: tauri::Manager<R>>(
+    app: &M,
+    lang: &str,
+) -> tauri::Result<Menu<R>> {
+    let open_i = MenuItem::with_id(
+        app,
+        "open",
+        shell_i18n::label(lang, shell_i18n::CopyKey::TrayOpen),
+        true,
+        None::<&str>,
+    )?;
+    let settings_i = MenuItem::with_id(
+        app,
+        "settings",
+        shell_i18n::label(lang, shell_i18n::CopyKey::TraySettings),
+        true,
+        None::<&str>,
+    )?;
+    let quit_i = MenuItem::with_id(
+        app,
+        "quit",
+        shell_i18n::label(lang, shell_i18n::CopyKey::TrayQuit),
+        true,
+        None::<&str>,
+    )?;
+    Menu::with_items(app, &[&open_i, &settings_i, &quit_i])
+}
+
+/// Rebuild the tray menu after a language switch; no-op when no tray was built.
+/// (`tray_by_id` lives on [`tauri::AppHandle`], so this takes the concrete handle.)
+fn set_tray_language(app: &tauri::AppHandle, lang: &str) -> tauri::Result<()> {
+    let menu = tray_menu(app, lang)?;
+    if let Some(tray) = app.tray_by_id("main-tray") {
+        tray.set_menu(Some(menu))?;
+    }
+    Ok(())
+}
+
 pub fn run() {
     let port = free_port();
     let api_token = launch_token();
@@ -728,6 +819,8 @@ pub fn run() {
             set_autostart,
             get_keep_awake,
             set_keep_awake,
+            get_language,
+            set_language,
             start_window_drag,
             get_dictation_status,
             start_dictation,
@@ -845,16 +938,18 @@ pub fn run() {
                 }
             });
 
-            // 3. System tray: Open / Settings / Quit.
-            let open_i = MenuItem::with_id(app, "open", "Open OpenWorker", true, None::<&str>)?;
-            let settings_i = MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?;
-            let quit_i = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&open_i, &settings_i, &quit_i])?;
+            // 3. System tray: Open / Settings / Quit — native copy in the shell language.
+            //    Product default is zh (docs/adr/0001); the tray must match the language the
+            //    renderer will show before the window even exists, so it reads desktop.json
+            //    directly instead of waiting on the SPA.
+            let tray_lang = read_lang_pref().unwrap_or_else(|| shell_i18n::DEFAULT_LANG.to_string());
+            let menu = tray_menu(app, &tray_lang)?;
 
             // A monochrome template icon (black + alpha, raw RGBA 44×44) so the menu bar tints
             // it for light/dark automatically — not the full-color app icon.
             let tray_icon = tauri::image::Image::new(include_bytes!("../icons/tray.rgba"), 44, 44);
-            TrayIconBuilder::new()
+            // Stable tray id (`with_id`) so `set_language` can rebuild this menu at runtime.
+            TrayIconBuilder::with_id("main-tray")
                 .tooltip("OpenWorker")
                 .icon(tray_icon)
                 .icon_as_template(true)
@@ -893,4 +988,46 @@ pub fn run() {
                 }
             }
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// keep_awake and lang must coexist in desktop.json: prefs are merged, never clobbered.
+    /// (Single test fn: it moves COWORKER_STATE_DIR, so it must not race sibling tests.)
+    #[test]
+    fn prefs_merge_and_missing_file_behaviours() {
+        let scratch =
+            std::env::temp_dir().join(format!("openworker-prefs-test-{}", std::process::id()));
+        std::env::set_var("COWORKER_STATE_DIR", &scratch);
+        let _ = std::fs::remove_dir_all(&scratch);
+
+        // A missing prefs file reads as empty — startup must never panic on a bare state dir.
+        assert_eq!(read_keep_awake_pref(), false);
+        assert_eq!(read_lang_pref(), None);
+
+        // Writing lang then keep_awake keeps both fields (merge, not clobber).
+        write_lang_pref("en");
+        write_keep_awake_pref(true);
+        let prefs = read_prefs();
+        assert_eq!(prefs["lang"], "en");
+        assert_eq!(prefs["keep_awake"], true);
+        assert_eq!(read_lang_pref().as_deref(), Some("en"));
+        assert!(read_keep_awake_pref());
+
+        // And the reverse order too — keep_awake survives a later lang write.
+        write_lang_pref("zh");
+        let prefs = read_prefs();
+        assert_eq!(prefs["lang"], "zh");
+        assert_eq!(prefs["keep_awake"], true);
+
+        // An unsupported stored lang is treated as unset (default zh applies downstream).
+        std::fs::write(desktop_prefs_path(), r#"{"keep_awake": false, "lang": "fr"}"#)
+            .expect("write prefs");
+        assert_eq!(read_lang_pref(), None);
+        assert!(!read_keep_awake_pref());
+
+        let _ = std::fs::remove_dir_all(&scratch);
+    }
 }
