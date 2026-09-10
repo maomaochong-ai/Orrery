@@ -112,13 +112,28 @@
 | 检查项 | 结果 |
 | --- | --- |
 | 国际化守卫 G1–G7（`i18n-hygiene` / `i18n-runtime` / `personaScope`） | **13 / 13 通过** |
-| 前端全量测试（`npx vitest run`） | 改动后出现 **1 处失败**，为预期内：测试断言旧文案「Create with Orrery」；已同步修正，单文件复跑 **13 / 13 通过** |
+| 前端全量测试（`npx vitest run`） | 改动后出现 **1 处失败**，为预期内：测试断言旧文案；已同步修正，**全量 201 / 201 通过（28 个文件）** |
 | 前端类型检查（`npx tsc --noEmit`） | 通过（无输出） |
-| 桌面外壳（`cargo check`） | 见提交时的实测结果 |
+| 桌面外壳编译（`cargo check`） | **通过（退出码 0）** |
+| 外壳品牌断言（`cargo test shell_i18n`） | **4 / 4 通过**，含新增的 `brand_has_one_official_name_per_language` |
+| **完整打包（`tauri build` 产出真实 DMG / 安装包）** | **未执行** — 见下方「验证边界」 |
 | 配置文件合法性 | `tauri.conf.json` JSON 合法；`release.yml` YAML 合法 |
 | 品牌串分布复查 | 残留项**全部**落入上述「未改清单」的已知类别 |
 
 > 说明：因为改了**英文界面文案**（产品名出现在十数条英文句子里），必须同步更新断言旧文案的测试。
+> 这是品牌化的必然连带改动，不是测试本身有问题。
+
+### 验证边界（没做的事，必须说清楚）
+
+本次**没有**执行完整的 `tauri build` 出来一个真实的安装包，因此以下两点属于**推断而非实测**：
+
+1. 应用包名确实变为 `Orrery.app`（依据：`tauri.conf.json` 的 `productName` 是 Tauri 命名 bundle 的依据）；
+2. 更新清单里的 `Orrery-*` 产物名与 Tauri 实际产出文件名一致。
+
+需注意：Cargo 包名仍是 `openworker-desktop`（属内部标识，本次有意不改），而 `productName` 已是 `Orrery`。
+**修改前的旧状态也是不一致的**（`OpenWorker` vs `openworker-desktop`）且能正常打包，所以预计无影响；
+但仍建议**第一次真实打包后立即核对产物文件名**，若不一致，只需同步调整 `build_dmg.sh` / `make_update_manifest.py` /
+`release.yml` 三处的稳定名。
 > 这是品牌化的必然连带改动，不是测试本身有问题。
 
 ## 复跑核验
