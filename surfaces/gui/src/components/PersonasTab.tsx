@@ -11,6 +11,7 @@ import {
 import { chooseFolder } from "../tauri";
 import type { SessionInfo } from "../types";
 import { Icon } from "./Icon";
+import { fullPersonaName, personaDescription, personaDisplayName, personaTagline } from "../personaScope";
 import { Toggle } from "./Toggle";
 
 // Personas management (UX-035): grouped General/Security lists with ONE toggle per row
@@ -154,8 +155,8 @@ export function PersonasTab({ onOpenPersona }: { onOpenPersona?: (id: string) =>
             <div key={p.id} className="px-[18px] py-4">
               <div className="flex items-center gap-3">
                 <div className="min-w-0 flex-1">
-                  <div className="text-[14px] font-medium truncate">{p.name}</div>
-                  <div className="text-[12px] text-faint truncate mt-0.5">{p.tagline}</div>
+                  <div className="text-[14px] font-medium truncate">{fullPersonaName(p.name, p.id)}</div>
+                  <div className="text-[12px] text-faint truncate mt-0.5">{personaTagline(p)}</div>
                 </div>
                 {p.default ? (
                   /* The default coworker cannot be disabled or hidden — no toggle, no
@@ -180,8 +181,8 @@ export function PersonasTab({ onOpenPersona }: { onOpenPersona?: (id: string) =>
                     {onOpenPersona && (
                       <button
                         className="text-faint hover:text-ink shrink-0 p-1"
-                        title={t("personas.configure_title", { name: p.name })}
-                        aria-label={t("personas.configure_title", { name: p.name })}
+                        title={t("personas.configure_title", { name: fullPersonaName(p.name, p.id) })}
+                        aria-label={t("personas.configure_title", { name: fullPersonaName(p.name, p.id) })}
                         data-testid={`persona-configure-${p.id}`}
                         onClick={() => onOpenPersona(p.id)}
                       >
@@ -383,13 +384,17 @@ function ConsentCard({
   return (
     <div className={CARD + " p-3.5"} data-testid={`consent-${c.id}`}>
       <div className="text-[13px] font-medium flex items-center gap-2">
-        <span>{c.name}</span>
+        <span>{personaDisplayName(c.name, c.id)}</span>
         {c.version && <span className="text-[11px] text-faint font-normal">v{c.version}</span>}
       </div>
-      {c.description && <div className="text-[12px] text-muted mt-0.5">{c.description}</div>}
+      {c.description && (
+        <div className="text-[12px] text-muted mt-0.5">
+          {personaDescription({ id: c.id, description: c.description })}
+        </div>
+      )}
       {c.replaces && (
         <div className="text-[12px] text-muted mt-1.5" data-testid="replaces-note">
-          {t("personas.consent_replaces", { name: c.name })}
+          {t("personas.consent_replaces", { name: personaDisplayName(c.name, c.id) })}
           {c.replaces.version ? ` v${c.replaces.version}` : ""}
           {c.replaces.installed_at ? " " + t("personas.consent_installed_at", { date: c.replaces.installed_at }) : ""}.
           {c.replaces.capabilities_grew

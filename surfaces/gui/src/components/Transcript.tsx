@@ -7,6 +7,23 @@ import { Markdown } from "./Markdown";
 import { BoardWakeCard } from "./BoardWakeCard";
 import { ConnectorMessageCard } from "./ConnectorMessageCard";
 import { Icon } from "./Icon";
+import { intlLocale } from "../i18n";
+import type { TFunction } from "i18next";
+
+// A notice is persisted with the server's English at write time (ADR 0002 G4 / GUARD-note):
+// re-opening a conversation, or switching language, would otherwise replay English inside a
+// Chinese transcript. `textKey`/`titleKey` name the semantic entry, `textParams` fills its
+// placeholders, and the stored text stays only as the fallback for copy with no key — a raw
+// provider error, a path, or model-authored prose, which are content rather than UI copy.
+function noticeCopy(item: Extract<Item, { kind: "notice" }>, t: TFunction): string {
+  if (!item.textKey) return item.text;
+  const params: Record<string, unknown> = { ...(item.textParams || {}) };
+  // A mode arrives as an enum ("plan"); its label is UI copy, so the renderer names it.
+  if (typeof params.mode === "string") {
+    params.mode = t(`app.notice.mode.${params.mode}`, { defaultValue: params.mode });
+  }
+  return String(t(item.textKey, params as any));
+}
 
 // Long user pastes swallow the transcript (owner ask 2026-07-30): clamp past a generous
 // threshold with a more…/less… toggle. Normal typed messages never see the control; the
@@ -67,8 +84,8 @@ function BubbleMeta({ text, ts, align }: { text: string; ts?: number; align: "le
           {copied ? t("transcript.copied") : <Icon name="copy" size={11} />}
         </button>
         {when && (
-          <span data-testid="bubble-ts" title={when.toLocaleString()}>
-            {when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+          <span data-testid="bubble-ts" title={when.toLocaleString(intlLocale())}>
+            {when.toLocaleTimeString(intlLocale(), { hour: "numeric", minute: "2-digit" })}
           </span>
         )}
       </div>
@@ -286,7 +303,7 @@ function StepRow({
                   obj: String(tool.args?.name ?? ""),
                   post: t("transcript.step.tried_skill_post"),
                 }
-              : humanizeTool(tool.name, tool.args)
+              : humanizeTool(t, tool.name, tool.args)
           }
         />
         {approval && approvalChip(approval.resolved)}
@@ -430,7 +447,7 @@ function TurnGroup({
             ) : row.type === "ask" ? (
               <div className="flex items-baseline gap-2 px-2 py-0.5" key={i} data-testid="turn-ask">
                 <span className={"w-3.5 text-center text-[11px] shrink-0 " + (row.approval.resolved === "deny" ? "text-danger" : "text-ok")}>●</span>
-                <LineText line={humanizeAsk(row.approval.name, row.approval.args)} />
+                <LineText line={humanizeAsk(t, row.approval.name, row.approval.args)} />
                 {approvalChip(row.approval.resolved)}
               </div>
             ) : (
@@ -503,7 +520,7 @@ function McpNotice({
     <div className="mcp-notice" data-testid="mcp-notice">
       <div className="mcp-notice-line">
         <span aria-hidden>⚠</span>
-        <span className="min-w-0 truncate">{item.text}</span>
+        <span className="min-w-0 truncate">{noticeCopy(item, t)}</span>
         <button
           className="mcp-notice-act"
           data-testid="mcp-notice-details"
@@ -658,28 +675,30 @@ export function Transcript({ items, running, streamingText, onRetry, onOpenConne
               </div>
             );
           case "notice":
-            if (item.server && item.detail)
+            if (item.detail)
               return (
                 <McpNotice key={bi} item={item} onOpenConnectors={onOpenConnectors} />
               );
             // A titled notice is prose (the Auto-Approve banner), not a status line.
-            if (item.title) {
+            if (item.title || item.titleKey) {
               return (
                 <div
                   className={"notice notice-block " + (item.tone === "warn" ? "warn" : "")}
                   key={bi}
                   data-testid="mode-notice"
                 >
-                  <div className="notice-title">{item.title}</div>
-                  {item.text.split("\n\n").map((para, i) => (
-                    <p key={i}>{para}</p>
-                  ))}
+                  <div className="notice-title">{item.titleKey ? t(item.titleKey) : item.title}</div>
+                  {noticeCopy(item, t)
+                    .split("\n\n")
+                    .map((para, i) => (
+                      <p key={i}>{para}</p>
+                    ))}
                 </div>
               );
             }
             return (
               <div className={"notice " + (item.tone === "warn" ? "warn" : "")} key={bi}>
-                {item.text}
+                {noticeCopy(item, t)}
                 {item.retriable && !running && onRetry && block.i === retryAnchor(items) && (
                   <button className="btn ml-2" data-testid="notice-retry" onClick={onRetry}>
                     {t("transcript.retry")}

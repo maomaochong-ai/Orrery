@@ -433,7 +433,7 @@ export function ApprovalCard({
 }) {
   const { t } = useTranslation();
   const [peek, setPeek] = useState(false);
-  const title = humanizeApprovalTitle(item.name, item.args);
+  const title = humanizeApprovalTitle(t, item.name, item.args);
   const scope = scopeNote(item.name, item.args, item.category, item.mcpDestination);
   const grants = item.name === "create_scheduled_task" ? permissionLines(item.args) : [];
   // "requires approval" is the engine's default boilerplate — only surface a real reason.

@@ -20,6 +20,7 @@ import { AccessSection } from "./AccessSection";
 import { BoardSection } from "./BoardPanel";
 import { Icon } from "./Icon";
 import { Markdown, OPEN_ARTIFACT_EVENT } from "./Markdown";
+import { intlLocale } from "../i18n";
 
 type Panel = "progress" | "artifacts" | "board" | "journal" | "team" | "files";
 
@@ -935,5 +936,8 @@ function formatBytes(bytes: number): string {
 
 function formatTime(epochSeconds: number): string {
   if (!epochSeconds) return "";
-  return new Date(epochSeconds * 1000).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  return new Date(epochSeconds * 1000).toLocaleTimeString(intlLocale(), {
+    hour: "numeric",
+    minute: "2-digit",
+  });
 }

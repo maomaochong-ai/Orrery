@@ -84,6 +84,7 @@ import { TeamRequestCard } from "./components/TeamRequestCard";
 import { WorkItemsCard } from "./components/WorkItemsCard";
 import { TeamChatView } from "./components/TeamChatView";
 import { WorkspaceTrustPrompt } from "./components/WorkspaceTrustPrompt";
+import { intlLocale } from "./i18n";
 
 const newId = () =>
   (crypto as any).randomUUID ? crypto.randomUUID().slice(0, 12) : Math.random().toString(36).slice(2, 14);
@@ -880,7 +881,12 @@ export function App() {
           // composer's mode chip.
           if (d.reviewer_paused) {
             setReviewerPaused(true);
-            setItems((p) => [...p, { kind: "notice", tone: "info", text: String(d.reviewer_paused) }]);
+            // i18n (ADR 0002): the server sends the flag, the renderer owns the sentence —
+            // so this line reads in the current UI language even after a reload.
+            setItems((p) => [
+              ...p,
+              { kind: "notice", tone: "info", text: "", textKey: "app.notice.auto_approve_paused" },
+            ]);
           }
           // Refresh the right rail when something it shows may have changed: browser state, or a
           // file write that should appear under Artifacts immediately (not only after the turn).
@@ -890,21 +896,51 @@ export function App() {
           break;
         case "turn_end":
           if (d.status === "max_iterations_exceeded")
-            setItems((p) => [...p, { kind: "notice", tone: "warn", text: t("app.notice.max_iterations") }]);
+            setItems((p) => [
+              ...p,
+              { kind: "notice", tone: "warn", text: "", textKey: "app.notice.max_iterations" },
+            ]);
           break;
         case "mode_notice":
           // Server-authored + persisted (owner ruling 2026-08-24): the Auto-Approve
           // explainer once per session ever, one-line markers for later switches.
           setItems((p) => [
             ...p,
-            { kind: "notice", tone: "info", ...(d.title ? { title: d.title } : {}), text: d.text || "" },
+            // i18n (ADR 0002): the server ships `kind` (+ the mode enum); the copy lives
+            // in the catalog here, so a reload or a language switch reads correctly.
+            d.kind === "auto_approve"
+              ? {
+                  kind: "notice",
+                  tone: "info",
+                  text: "",
+                  titleKey: "app.notice.auto_approve_title",
+                  textKey: "app.notice.auto_approve_body",
+                }
+              : {
+                  kind: "notice",
+                  tone: "info",
+                  text: "",
+                  textKey: "app.notice.mode_is_on",
+                  textParams: { mode: String(d.mode || "") },
+                },
           ]);
           break;
         case "model_changed":
           // Mid-session switch (server-applied): update the header fact and drop the
           // persisted marker into the live transcript (replay renders it from history).
           if (d.model) setModel(d.model);
-          setItems((p) => [...p, { kind: "notice", tone: "info", text: d.text || t("app.notice.model_switched") }]);
+          setItems((p) => [
+            ...p,
+            {
+              kind: "notice",
+              tone: "info",
+              text: "",
+              textKey: d.vision_warning
+                ? "app.notice.model_switched_vision_warning"
+                : "app.notice.model_switched_to",
+              textParams: { model: String(d.label || d.model || "") },
+            },
+          ]);
           break;
         case "memory_saved":
           // §5.1 save notice — inline in the transcript, where the user is already
@@ -930,19 +966,45 @@ export function App() {
         case "compacted":
           // Auto-compaction marker (OPE-27): outbound-only — the transcript stays intact,
           // this divider just shows where the model's memory was summarized.
-          setItems((p) => [...p, { kind: "notice", tone: "info", text: d.text || t("app.notice.context_compacted") }]);
+          setItems((p) => [
+            ...p,
+            {
+              kind: "notice",
+              tone: "info",
+              text: "",
+              textKey: d.reason === "trim" ? "app.notice.context_trimmed" : "app.notice.context_compacted_here",
+            },
+          ]);
           break;
         case "interrupted":
           flushPartialStream();
           setItems((p) => [...p, { kind: "notice", tone: "warn", text: t("app.notice.interrupted") }]);
           break;
-        case "error":
+        case "error": {
           flushPartialStream();
+          // i18n (ADR 0002): a named failure is said in the UI's own words; anything else
+          // is the provider's own message, which is content and shows verbatim.
+          const kind = d.error_kind as string | undefined;
+          const named =
+            kind === "no_quota"
+              ? "app.notice.model_no_quota"
+              : kind === "no_access"
+                ? "app.notice.model_no_access"
+                : kind === "unparsed_tool_call"
+                  ? "app.notice.unparsed_tool_call"
+                  : null;
           setItems((p) => [
             ...p,
-            { kind: "notice", tone: "warn", text: t("app.notice.error") + (d.error || t("app.notice.unknown")), retriable: true },
+            {
+              kind: "notice",
+              tone: "warn",
+              text: named ? "" : t("app.notice.error") + (d.error || t("app.notice.unknown")),
+              ...(named ? { textKey: named, textParams: { model: d.model || "" } } : {}),
+              retriable: true,
+            },
           ]);
           break;
+        }
         case "input_rejected":
           setItems((p) => [
             ...p,
@@ -1349,7 +1411,7 @@ export function App() {
         sessionId: d.session_id || "",
         workspace: d.workspace || "",
         agent: d.agent || "cowork",
-        time: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
+        time: new Date().toLocaleTimeString(intlLocale(), { hour: "numeric", minute: "2-digit" }),
       });
       announceAutomationsChanged(); // the Scheduled band's badge is now stale
     });
@@ -2051,7 +2113,10 @@ export function App() {
                   {t("app.sleep.label")}
                   {activeInfo.sleeping_until
                     ? t("app.sleep.until", {
-                        time: new Date(activeInfo.sleeping_until).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
+                        time: new Date(activeInfo.sleeping_until).toLocaleTimeString(intlLocale(), {
+                          hour: "numeric",
+                          minute: "2-digit",
+                        }),
                       })
                     : ""}
                   {activeInfo.team?.role === "lead"

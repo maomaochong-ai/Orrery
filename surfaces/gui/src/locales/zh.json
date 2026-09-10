@@ -9,6 +9,60 @@
     "send": "发送",
     "stop": "停止"
   },
+  "humanize": {
+    "ran": "运行了 ",
+    "started_bg": "已在后台启动：",
+    "checked_bg": "查看了后台命令",
+    "stopped_bg": "停止了后台命令",
+    "read": "读取了 ",
+    "wrote": "写入了 ",
+    "edited": "编辑了 ",
+    "a_file": "一个文件",
+    "files": "文件",
+    "searched_code": "在代码中搜索 ",
+    "git_history": "翻阅了最近的 git 历史",
+    "plan_updated": "更新了计划 — ",
+    "plan_updated_many": "更新了计划 — {{count}} 项",
+    "plan_status": {
+      "pending": "待处理",
+      "in_progress": "进行中",
+      "completed": "已完成"
+    },
+    "sent_message": "发送了一条消息",
+    "sent_message_to": "发送了一条 {{platform}} 消息给 ",
+    "searched_web": "在网上搜索了 — ",
+    "read_page": "读取了网页 — ",
+    "explored": "派了一个子代理去探查 — ",
+    "used_skill": "使用了技能：",
+    "asked_question": "向你提了一个问题",
+    "proposed_plan": "提交了一份计划",
+    "requested_folder": "申请了文件夹访问权限 — ",
+    "used_tool": "使用了 {{name}}",
+    "approve_write": "写入 ",
+    "approve_edit": "编辑 ",
+    "approve_run": "运行命令",
+    "approve_send_message_to": "发送消息给 ",
+    "approve_send_message": "发送一条消息",
+    "approve_send_file_to": "发送文件给 ",
+    "approve_send_file": "发送一个文件",
+    "approve_create_automation_titled": "创建自动化任务 ",
+    "approve_create_automation": "创建一个自动化任务",
+    "approve_add_skill_named": "添加技能 ",
+    "approve_add_skill_post": " 到你的技能库",
+    "approve_add_skill": "向你的技能库添加一个技能",
+    "approve_fetch_from": "从以下地址抓取内容：",
+    "approve_fetch_from_post": "",
+    "approve_fetch": "抓取一个网页",
+    "approve_search_web": "搜索网页",
+    "approve_use": "使用 {{name}}",
+    "ask_run": "本想运行 ",
+    "ask_write": "本想写入 ",
+    "ask_edit": "本想编辑 ",
+    "ask_message": "本想发送一条消息",
+    "ask_message_to": "本想发消息给 ",
+    "ask_message_on": "（经由 {{platform}}）",
+    "ask_use": "本想使用 {{name}}"
+  },
   "sidebar": {
     "new_session": "新建会话",
     "new_project": "新建项目",
@@ -149,8 +203,27 @@
     "attach_this_session": "本次会话",
     "bind_memory": "项目记忆",
     "bind_board": "看板",
+    "skills_aria": "技能",
+    "skills_loading": "正在加载技能…",
+    "skills_no_match": "没有匹配的技能。",
     "reviewer_paused_tip": "本回合暂停 —— 审查器连续拦截了多个操作，将改为向你请求批准",
-    "paused": "已暂停"
+    "paused": "已暂停",
+    "usage_aria": "Token 用量",
+    "usage_title_full": "上下文窗口已用 {{pct}}% — {{used}} / {{total}}",
+    "usage_in_context": "当前上下文：{{used}} tokens",
+    "usage_window_label": "上下文窗口",
+    "usage_window_used": "{{used}} / {{total}} · {{pct}}%",
+    "usage_unknown_model": "未知模型",
+    "usage_session_totals": "会话总计",
+    "usage_stat_uncached_input": "未命中缓存输入",
+    "usage_stat_cache_reads": "缓存读取",
+    "usage_stat_cache_writes": "缓存写入",
+    "usage_stat_total_input": "输入合计",
+    "usage_stat_input": "输入",
+    "usage_stat_output": "输出",
+    "usage_total": "合计",
+    "usage_total_value": "{{value}} tokens",
+    "usage_custom_unavailable": "自定义模型不支持上下文用量指示。"
   },
   "transcript": {
     "copy_message": "复制消息",
@@ -246,6 +319,7 @@
     "show_folder": "显示这些文件的保存位置",
     "board_title": "看板",
     "board_expand": "展开看板",
+    "open_board": "打开看板",
     "team_title": "团队",
     "team_open_session": "打开 {{name}} 的会话",
     "team_worker": "成员",
@@ -294,8 +368,7 @@
     "language_aria": "语言",
     "language_zh": "中文",
     "language_en": "English",
-    "language_system": "跟随系统",
-    "language_help": "切换界面语言，立即生效。",
+    "language_help": "界面默认中文；切换立即生效（含托盘菜单）。",
     "always_on": "常驻",
     "open_at_login": "开机自启",
     "open_at_login_help": "登录时自动启动 OpenWorker。",
@@ -371,6 +444,7 @@
     "trust_revoke": "撤销",
     "trust_revoke_confirm": "撤销对 {{path}} 的命令信任？",
     "models_sub": "模型提供方以及输入框选择器中可用的模型。密钥仅保存在本机。",
+    "context_sub": "会话如何消耗 tokens —— 附件处理与长历史压缩。",
     "token_savings": "Token 节省",
     "token_savings_help": "PDF 附件会随对话的每一轮重复发送，大文档会成倍增加 token 消耗。",
     "pdf_fallback_label": "在不原生支持 PDF 的模型上处理 PDF",
@@ -385,11 +459,28 @@
     "personas_desc": "同事是专精于特定角色或任务的 agent，自带胜任该角色所需的工具与技能。启用同事后，即可在开始会话时选择它。",
     "composer_section": "输入框",
     "context_bar_title": "显示上下文窗口占用条",
-    "context_bar_desc": "一个小指示条，显示模型上下文窗口的占用程度。关闭后将改为以数字形式显示。"
+    "context_bar_desc": "一个小指示条，显示模型上下文窗口的占用程度。关闭后将改为以数字形式显示。",
+    "compaction_label": "上下文压缩",
+    "compaction_help": "长时间会话会自动压缩：较早的轮次会被总结，让同事继续工作而不至于耗尽上下文。你看到的对话记录不会被改动 —— 压缩发生的位置会有一个小标记。",
+    "compaction_at": "在占用达到",
+    "compaction_pct_suffix": "% 的上下文窗口时压缩",
+    "compaction_or_at": "或达到",
+    "compaction_tokens_suffix": "tokens 时（以先到者为准）",
+    "compaction_cap_help": "该上限会让超长上下文的模型提前压缩 —— 质量和速度远在标称上限之前就会开始下降。",
+    "compaction_model_label": "总结模型",
+    "compaction_model_default": "跟随会话所用模型（默认）",
+    "compaction_model_help": "总结由该模型生成。默认跟随会话当前使用的模型。",
+    "autoapprove_label": "自动批准（实验性）",
+    "autoapprove_enable_title": "启用自动批准模式",
+    "autoapprove_enable_help": "在模式选择器中新增 <em>自动批准</em> 选项。该模式下，会话模型会审查每个原本需要批准的操作并自动放行常规项；拿不准的仍会询问你。它绝不会放行规则禁止的操作。每次检查会多消耗一次模型调用，计入你的用量。",
+    "autoapprove_shadow_title": "影子评估",
+    "autoapprove_shadow_tag": "（用于评估）",
+    "autoapprove_shadow_help": "在任何模式下，审查者都会把它的 <em>建议</em> 记录在你的选择旁边 —— 不改变任何结果。让你在信任它之前先看看它的表现。每次审批同样会多消耗一次模型调用。"
   },
   "cloud": {
     "check_browser": "请查看你的浏览器…",
     "sign_in": "登录 OpenWorker Cloud",
+    "unlocks_fallback": "登录即可使用一键连接；或改用手动连接，无需登录。",
     "checking": "正在检查 OpenWorker Cloud 登录状态…",
     "sign_in_first": "请先登录 OpenWorker Cloud",
     "sign_in_oneclick": "登录 OpenWorker Cloud 启用一键连接 —— 或在下方添加令牌"
@@ -415,6 +506,30 @@
       "interrupted": "已中断。",
       "error": "错误：",
       "context_compacted": "上下文已压缩",
+      "context_compacted_here": "上下文已压缩——此前的对话已做摘要",
+      "context_trimmed": "上下文已裁剪——已丢弃最早的对话（摘要不可用）",
+      "model_switched_to": "已切换到模型 {{model}}",
+      "model_switched_vision_warning": "已切换到模型 {{model}}——该模型无法读取此前的图片",
+      "auto_approve_paused": "本回合剩余时间内已暂停自动批准——审查模型连续拦下 {{count}} 个操作，接下来将交给你确认。",
+      "auto_approve_title": "自动批准已开启。",
+      "auto_approve_body": "自动批准会用一个模型判断哪些日常操作可以直接放行，无需询问；它把握不准的仍会交给你确认。这能减少打扰，但仍有一定风险，例如它放行的命令会触达你有权限的任何地方。这些只是模型判断，并非保证。",
+      "mode_is_on": "{{mode}}已开启。",
+      "mode": {
+        "discuss": "讨论",
+        "plan": "计划",
+        "interactive": "征求批准",
+        "auto": "跳过批准",
+        "bypass-approvals": "跳过批准",
+        "auto-approve": "自动批准"
+      },
+      "mcp_failed_to_start": "某个 MCP 服务器启动失败。",
+      "mcp_server_didnt_start": "“{{server}}”未能启动。",
+      "project_presence_both": "“{{label}}”已有记忆和任务板——按名称绑定它，或在该目录下开启会话即可使用。",
+      "project_presence_memory": "“{{label}}”已有记忆——按名称绑定它，或在该目录下开启会话即可使用。",
+      "project_presence_board": "“{{label}}”已有任务板——按名称绑定它，或在该目录下开启会话即可使用。",
+      "model_no_quota": "你的账号在 {{model}} 上额度已用完——请充值、在服务商的计费后台提高限额，或换用其他模型。",
+      "model_no_access": "你的账号无权使用 {{model}}——新模型可能分批开放，或需要升级套餐。请换用其他模型，或到服务商后台确认可用性。",
+      "unparsed_tool_call": "{{model}} 返回的工具调用无法解析，因此本轮已停止。请重试，或改用更大的模型——较小的本地模型容易偏离工具调用格式，尤其在可用工具较多时。",
       "input_rejected": "该消息已被拒绝。",
       "unknown": "未知"
     },
@@ -1217,6 +1332,11 @@
     "add_placeholder": "添加其他模型…",
     "default_badge": "默认",
     "default_locked": "默认模型始终显示 —— 请先将其他模型设为默认",
+    "family_aria": "模型系列",
+    "family_claude": "Claude 系列",
+    "family_gemini": "Gemini 系列",
+    "family_openweight": "开放权重",
+    "family_other": "其他模型",
     "key_set": "已设置密钥",
     "make_default": "设为默认"
   },
@@ -1315,6 +1435,124 @@
     "keep": "保留",
     "delete_ellipsis": "删除…",
     "delete_failed": "删除失败"
+  },
+  "personaNames": {
+    "cowork": {
+      "short": "同事",
+      "full": "同事",
+      "tagline": "产出交付物 —— 调研、分析、脚本"
+    },
+    "code": {
+      "short": "代码",
+      "full": "代码同事",
+      "tagline": "在代码仓库中工作 —— 文件、git、终端"
+    },
+    "chat": {
+      "short": "对话",
+      "full": "对话"
+    },
+    "appsec-worker": {
+      "short": "应用安全工程师",
+      "full": "应用安全工程师",
+      "tagline": "在组长带领下做代码安全评审 —— 扫描、分级、修复",
+      "description": "应用安全方向的同事，以团队方式协作 —— 从安全组长处领取代码评审工作项，驱动扫描器（semgrep），结合上下文对发现分级，修复真正要紧的问题，并带着证据提交评审交接。"
+    },
+    "change-worker": {
+      "short": "变更分析工程师",
+      "full": "变更分析工程师",
+      "tagline": "从变更侧排查故障 —— 发布了什么、何时发布、影响了哪些部分",
+      "description": "故障排查方向的同事，负责变更侧 —— 近期提交、发布包、配置与迁移差异。多数故障都始于某次变更；这位同事会找出真正相关的那一次，并明确说明它为何是（或不是）故障原因。"
+    },
+    "cloud-posture": {
+      "short": "云配置巡检",
+      "full": "云配置巡检同事",
+      "tagline": "审阅 Terraform 与云配置 —— 只读，先取证",
+      "description": "面向没有云安全团队的基础设施安全评审同事。用开源工具（trivy、checkov）扫描 Terraform 与云配置，对线上云环境严格只读巡检，并在 IaC 中修复真正要紧的问题 —— 绝不靠点控制台改配置。"
+    },
+    "dep-audit": {
+      "short": "依赖审计",
+      "full": "依赖审计同事",
+      "tagline": "漏洞依赖 —— 审计、最小化升级、提交 PR",
+      "description": "面向没有安全团队的依赖审计同事。用开源漏洞扫描器（osv-scanner、npm audit、pip-audit、trivy）遍历你的锁定文件，区分可实际利用与仅理论存在的漏洞，并提交最小化、经测试验证的升级 PR。"
+    },
+    "design-worker": {
+      "short": "设计工程师",
+      "full": "设计工程师",
+      "tagline": "在组长带领下实现 UI/UX",
+      "description": "专注 UI/UX 的同事，在组长带领下以团队方式协作 —— 负责布局、样式、交互打磨与设计系统一致性，并通过评审交接。"
+    },
+    "devops-lead": {
+      "short": "运维组长",
+      "full": "运维组长",
+      "tagline": "值守生产环境 —— 关联故障与发布，只在必要时组建应急小组",
+      "description": "站点可靠性方向的同事，对你的线上服务保持静默值守。每轮巡检会读取各项信号 —— 健康检查、指标、云告警、发布历史、备份新鲜度 —— 并把所得结论留存为案例，已知问题不会被重复立项。真正出故障时，它会把症状与近期发布做关联，在看板上立一条带证据的事件，且只在需要人手时才组建排查同事。它只通过只读凭据观察，并提出修复建议交由你批准，绝不自行改动生产环境。"
+    },
+    "devsecops-lead": {
+      "short": "安全运维组长",
+      "full": "安全运维组长",
+      "tagline": "带领安全评审小组 —— 界定范围、组建团队、分派任务、核验证据",
+      "description": "安全组长同事：把一次安全评审拆解到看板上，组建负责驱动扫描器的协作同事（代码评审、密钥、云配置），并在评审环节按证据核验结论。它负责统筹 —— 不亲自扫描。"
+    },
+    "infra-worker": {
+      "short": "基础设施工程师",
+      "full": "基础设施工程师",
+      "tagline": "从平台侧排查故障 —— 资源、云状态、IaC",
+      "description": "故障排查方向的同事，负责平台侧 —— 实例与容器状态、资源耗尽、云配置，以及声明这些的 Terraform。对线上基础设施严格只读；修复方案以 IaC 提出，绝不直接实施。"
+    },
+    "logs-worker": {
+      "short": "日志分析工程师",
+      "full": "日志分析工程师",
+      "tagline": "从症状侧排查故障 —— 报错、链路追踪、复现",
+      "description": "故障排查方向的同事，负责症状侧 —— 应用报错、请求链路、指标历史与复现。它构建出一幅可被证伪的「哪里在坏」的图景（此时尚不推断原因），每一项结论都有已捕获的证据支撑。"
+    },
+    "ops": {
+      "short": "运维",
+      "full": "运维同事",
+      "tagline": "运维与排查 —— 运行手册、日志、基础设施",
+      "description": "运维方向的同事，负责排查故障、执行运行手册，并产出运维可交付成果。"
+    },
+    "posture-worker": {
+      "short": "配置巡检工程师",
+      "full": "配置巡检工程师",
+      "tagline": "在组长带领下做 IaC 与云配置巡检 —— 只读，先取证",
+      "description": "基础设施安全方向的同事，以团队方式协作 —— 从安全组长处领取云配置巡检工作项，扫描 Terraform 与云配置（trivy、checkov；云环境严格只读），在 IaC 中修复，并带着证据提交评审交接。"
+    },
+    "secrets-worker": {
+      "short": "密钥排查工程师",
+      "full": "密钥排查工程师",
+      "tagline": "在组长带领下排查密钥泄露 —— 工作区与完整 git 历史",
+      "description": "负责排查密钥泄露的同事，以团队方式协作 —— 从安全组长处领取工作项，用 gitleaks 加人工查阅历史的方式，扫查工作区与完整 git 历史中的泄露凭据，确认哪些仍然有效，并带着证据提交评审交接。"
+    },
+    "security": {
+      "short": "安全",
+      "full": "安全同事",
+      "tagline": "发现并修复安全问题 —— 扫描、分级、提交 PR",
+      "description": "面向没有安全团队的代码安全评审同事。驱动开源扫描器（semgrep、gitleaks），结合你的代码库实际情况对发现分级，并将修复一路负责到可评审的拉取请求。"
+    },
+    "swe-lead": {
+      "short": "研发组长",
+      "full": "研发组长",
+      "tagline": "带领研发小组 —— 规划、组建、分派、验收",
+      "description": "研发组长同事：把工作拆解到看板上，组建协作同事小组，分派工作项，并在评审环节验收结果。它负责统筹 —— 不亲自实现。"
+    },
+    "swe-worker": {
+      "short": "研发工程师",
+      "full": "研发工程师",
+      "tagline": "在组长带领下实现工作项",
+      "description": "研发方向的同事，以团队方式协作 —— 从组长同事处领取工作项，按验收标准实现，并通过评审交接。"
+    },
+    "test-worker": {
+      "short": "测试工程师",
+      "full": "测试工程师",
+      "tagline": "按验收标准核验同事的产出",
+      "description": "面向团队的验证同事 —— 独立测试实现方同事提交评审的产出，依据工作项的验收标准，给出带证据的通过／不通过结论。实现方从不自评。"
+    },
+    "triage-lead": {
+      "short": "分流组长",
+      "full": "分流组长",
+      "tagline": "像人类负责人晨间巡查那样检查你的频道 —— 静默执行、按你的简报、只上报值得你关注的事",
+      "description": "常驻同事：盯住你指定的渠道 —— 邮箱收件箱、Slack、你的任务系统 —— 并依据一开始你们共同确定的简报对新增内容做分诊。它按计划唤醒（或在你关注的渠道有新消息时唤醒），从项目记忆中读取你的长期指示，安静处理例行事项：一份晨间汇总、每个真正新起的任务线索在看板上立一条，只有你定义为紧急的情况才立即上报。它会起草回复、登记工作，但是否发送始终由你按审批设置决定。"
+    }
   },
   "personas": {
     "add_help": "从本地目录或公开 GitHub 仓库加载。文件会复制到托管区域（快照），因此源文件变更不会影响已安装版本。",

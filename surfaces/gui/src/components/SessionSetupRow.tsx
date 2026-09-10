@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getRecentWorkspaces, openWorkspace, type Persona, type RecentWorkspace } from "../api";
 import { chooseFolder } from "../tauri";
-import { fullPersonaName } from "../personaScope";
+import { fullPersonaName, personaTagline } from "../personaScope";
 import { baseName } from "../paths";
 import { Icon } from "./Icon";
 
@@ -88,8 +88,8 @@ export function SessionSetupRow(props: Props) {
                 <span className="block text-[13px] font-medium text-ink">
                   {fullPersonaName(p.name, p.id)}
                 </span>
-                {p.tagline && (
-                  <span className="block text-[12px] text-muted truncate">{p.tagline}</span>
+                {personaTagline(p) && (
+                  <span className="block text-[12px] text-muted truncate">{personaTagline(p)}</span>
                 )}
               </button>
             ))}

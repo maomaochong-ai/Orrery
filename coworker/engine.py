@@ -35,7 +35,7 @@ _REVIEWER_PAUSED_TEXT = (
 )
 from .permissions import Mode, PermissionEngine
 from .providers import AssistantTurn, ProviderClient, ToolCall
-from .providers.errors import friendly_model_error
+from .providers.errors import friendly_model_error, friendly_model_error_kind
 from .providers.openai_provider import looks_like_unparsed_tool_call
 from .tools import ToolRegistry
 
@@ -66,6 +66,19 @@ def _readonly_ok(arguments: dict) -> bool:
 
     return is_readonly_command(command)
 
+
+def _model_label(model: str | None) -> str | None:
+    """Human label for a model id, or the id itself.
+
+    Provider matrices name their models for people ("Kimi K2.6"), and we persist that
+    label alongside the structured notice fields so a rendered notice can say which model
+    it is about (ADR 0002: the server sends fields, the GUI sends the sentence).
+    """
+    if not model:
+        return model
+    from .providers.matrix import model_labels
+
+    return model_labels().get(model, model)
 
 @dataclass
 class PermissionRequest:
@@ -356,9 +369,11 @@ class TurnEngine:
             self.reviewer.model = model
         if not had_history:
             return None
-        from .providers.matrix import model_labels
-
-        text = f"Model switched to {model_labels().get(model, model)}"
+        # i18n (ADR 0002): the sentence below is an English fallback only. `model` and
+        # `vision_warning` let the renderer rebuild the sentence in the current UI language,
+        # so a language switch or reload never replays English inside a Chinese transcript.
+        text = f"Model switched to {_model_label(model)}"
+        vision_warning = False
         try:
             caps = self.provider.capabilities(model)
         except Exception:
@@ -368,8 +383,17 @@ class TurnEngine:
             and not getattr(caps, "vision", False)
             and self._history_has_images()
         ):
+            vision_warning = True
             text += " — earlier images can't be read by this model"
-        self._append_notice("model_switch", text)
+        self._append_notice(
+            "model_switch",
+            text,
+            model=_model_label(model),
+            vision_warning=vision_warning,
+        )
+        # Broadcast callers need the flag alongside the text (the ws payload names the model
+        # so the renderer can rebuild the sentence); the persisted notice already carries it.
+        self.last_switch_vision_warning = vision_warning
         return text
 
     def _history_has_images(self) -> bool:
@@ -474,13 +498,14 @@ class TurnEngine:
             # turn's first call. Deliberately no "wrap up" warning to the model. The
             # COMPACTING signal precedes the (multi-second) summarizer call so surfaces
             # can show progress instead of a silent stall.
-            notice = None
+            compacted = None
             if self._compaction_due():
                 yield Event(EventType.COMPACTING, {})
-                notice = await self._compact_now()
-            if notice:
-                self._append_notice("compacted", notice)
-                yield Event(EventType.COMPACTED, {"text": notice})
+                compacted = await self._compact_now()
+            if compacted:
+                notice, reason = compacted
+                self._append_notice("compacted", notice, reason=reason)
+                yield Event(EventType.COMPACTED, {"text": notice, "reason": reason})
 
             turn: Optional[AssistantTurn] = None
             streamed: list[str] = []
@@ -515,10 +540,11 @@ class TurnEngine:
                 # so a model that keeps overflowing still terminates in the error path.
                 if _compaction.is_context_overflow(exc) and not self._cancel.is_set():
                     yield Event(EventType.COMPACTING, {})
-                    notice = await self._compact_now(force=True)
-                    if notice:
-                        self._append_notice("compacted", notice)
-                        yield Event(EventType.COMPACTED, {"text": notice})
+                    compacted = await self._compact_now(force=True)
+                    if compacted:
+                        notice, reason = compacted
+                        self._append_notice("compacted", notice, reason=reason)
+                        yield Event(EventType.COMPACTED, {"text": notice, "reason": reason})
                         continue
                 # Same contract as the stop path below: the partial the user watched
                 # arrive survives the failure.
@@ -531,7 +557,14 @@ class TurnEngine:
                 }
                 if friendly:
                     payload["raw"] = str(exc)
-                self._append_notice("error", friendly or str(exc))
+                # i18n (ADR 0002): persist the error's shape, not just the sentence — the
+                # GUI keys its copy off `error_kind` and names the model itself.
+                self._append_notice(
+                    "error",
+                    f"Error: {friendly or exc}",
+                    model=_model_label(self.model),
+                    error_kind=friendly_model_error_kind(self.model, exc),
+                )
                 yield Event(EventType.ERROR, payload)
                 return
             if self._cancel.is_set() and turn is None:
@@ -578,7 +611,12 @@ class TurnEngine:
                         "Retry, or switch to a larger model — smaller local models drift off "
                         "the tool-call format, especially with many tools in play."
                     )
-                    self._append_notice("error", message)
+                    self._append_notice(
+                        "error",
+                        message,
+                        model=_model_label(self.model),
+                        error_kind="unparsed_tool_call",
+                    )
                     yield Event(
                         EventType.ERROR,
                         {"error": message, "error_type": "UnparsedToolCall"},
@@ -629,10 +667,12 @@ class TurnEngine:
             cap_tokens=int(cfg["cap_tokens"]),
         )
 
-    async def _compact_now(self, *, force: bool = False) -> Optional[str]:
+    async def _compact_now(self, *, force: bool = False) -> Optional[tuple[str, str]]:
         """Run the compaction policy. Callers gate on `_compaction_due()` (or `force`,
-        the overflow path). Returns the user-facing notice text when the outbound view
-        changed, else None. Failure policy per spec: retry once (both modes); attended →
+        the overflow path). Returns `(notice_text, reason)` when the outbound view
+        changed, else None — `reason` is the policy limb that fired ("summarize" or
+        "trim"), and the renderer keys the notice off it so the line reads in the
+        current UI language (ADR 0002). Failure policy per spec: retry once (both modes); attended →
         Retry / Trim prompt; unattended → auto-trim and continue (never park a run on
         bookkeeping)."""
         cfg = self._compaction_config()
@@ -691,13 +731,13 @@ class TurnEngine:
         if state is not None:
             self.compaction_state = state
             self._last_context_tokens = None  # stale once the outbound view shrank
-            return "Context compacted — earlier turns were summarized"
+            return "Context compacted — earlier turns were summarized", "summarize"
         if failed or force:
             trimmed = _compaction.trim_state(self.messages, prior=self.compaction_state)
             if trimmed is not None:
                 self.compaction_state = trimmed
                 self._last_context_tokens = None
-                return "Context trimmed — oldest turns dropped (summary unavailable)"
+                return "Context trimmed — oldest turns dropped (summary unavailable)", "trim"
         return None
 
     # -- helpers ----------------------------------------------------------------
@@ -1245,7 +1285,9 @@ class TurnEngine:
                 if tripped:
                     # (a) The breaker must never trip silently (owner catch 2026-08-24):
                     # persist a notice so reloads see it too.
-                    self._append_notice("reviewer_paused", _REVIEWER_PAUSED_TEXT)
+                    self._append_notice(
+                        "reviewer_paused", _REVIEWER_PAUSED_TEXT, count=_REVIEWER_TRIP
+                    )
                 yield Event(
                     EventType.TOOL_FINISHED,
                     {
@@ -1254,7 +1296,7 @@ class TurnEngine:
                         "reason": "blocked by the safety reviewer",
                         "reviewer_reason": verdict.reason,
                         "allow_anyway": True,
-                        **({"reviewer_paused": _REVIEWER_PAUSED_TEXT} if tripped else {}),
+                        **({"reviewer_paused": True} if tripped else {}),
                     },
                 )
                 deny_msg = _tool_error_message(tool_call, AGENT_DENY_MESSAGE)

@@ -35,23 +35,34 @@ _NO_QUOTA = (
 )
 
 
+def friendly_model_error_kind(model: str, exc: Exception) -> Optional[str]:
+    """Which friendly sentence applies, as a stable enum — "no_quota", "no_access", or None.
+    The GUI keys its copy off this value (ADR 0002), so the wording lives in one place per
+    language instead of being frozen into the transcript at write time."""
+    text = str(exc).lower()
+    if any(marker in text for marker in _NO_QUOTA):
+        return "no_quota"
+    if any(marker in text for marker in _NO_ACCESS):
+        return "no_access"
+    # Anthropic's 404 body is just "model: <id>" under type not_found_error; require both
+    # halves so unrelated 404s (bad base_url, deleted resource) keep their raw message.
+    if "not_found_error" in text and f"model: {model.split(':')[-1].lower()}" in text:
+        return "no_access"
+    return None
+
+
 def friendly_model_error(model: str, exc: Exception) -> Optional[str]:
     """One actionable sentence for "your account can't use this model" failures, or None."""
-    text = str(exc).lower()
-    no_access = (
-        f"Your account doesn't have access to {model} — new models can roll out "
-        "gradually or require a plan upgrade. Pick a different model, or check "
-        "the provider's console for availability."
-    )
-    if any(marker in text for marker in _NO_QUOTA):
+    kind = friendly_model_error_kind(model, exc)
+    if kind == "no_quota":
         return (
             f"Your account is out of quota for {model} — add credits or raise the limit "
             "in the provider's billing console, or pick a different model."
         )
-    if any(marker in text for marker in _NO_ACCESS):
-        return no_access
-    # Anthropic's 404 body is just "model: <id>" under type not_found_error; require both
-    # halves so unrelated 404s (bad base_url, deleted resource) keep their raw message.
-    if "not_found_error" in text and f"model: {model.split(':')[-1].lower()}" in text:
-        return no_access
+    if kind == "no_access":
+        return (
+            f"Your account doesn't have access to {model} — new models can roll out "
+            "gradually or require a plan upgrade. Pick a different model, or check "
+            "the provider's console for availability."
+        )
     return None

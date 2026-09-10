@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Sidebar } from "./Sidebar";
 import type { SessionInfo } from "../types";
 
@@ -84,7 +84,10 @@ describe("Sidebar group/filter control", () => {
 
     // Open the popover and choose "Group by → Coworker".
     fireEvent.click(control);
-    fireEvent.click(await screen.findByText("Coworker"));
+    // The popover holds BOTH "Group by → Coworker" and the "Filter by coworker" checkbox list, so
+    // scope to the menu and take the group-by option (rendered first).
+    const menu = await screen.findByTestId("group-filter-menu");
+    fireEvent.click(within(menu).getAllByText("Coworker")[0]);
 
     // POSTs the new layout pref.
     await waitFor(() => {

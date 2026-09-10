@@ -20,6 +20,7 @@ import {
 import type { SessionInfo } from "../types";
 import { ChannelPicker } from "./SubscriptionsChip";
 import { Icon } from "./Icon";
+import { intlLocale } from "../i18n";
 
 // Inbox ▸ Configure (UX-DECISIONS §28): the former Connectors ▸ "Messaging routing" page,
 // relocated whole — where inbox items go out (mirror channel), how inbound messages reach
@@ -362,7 +363,7 @@ function UnroutedTable() {
           {(items ?? []).map((it, i) => (
             <tr className="border-t border-line" key={i}>
               <td className="px-4 py-2.5 text-muted whitespace-nowrap">
-                {new Date(it.ts * 1000).toLocaleString()}
+                {new Date(it.ts * 1000).toLocaleString(intlLocale())}
               </td>
               <td className="px-4 py-2.5" title={it.sender}>
                 {it.source}

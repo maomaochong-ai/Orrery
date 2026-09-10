@@ -13,6 +13,7 @@ import type { TFunction } from "i18next";
 import { Trans, getI18n, useTranslation } from "react-i18next";
 import type { Board, BoardItem, BoardItemDetail, BoardTimelineEvent } from "../api";
 import { Icon } from "./Icon";
+import { intlLocale } from "../i18n";
 
 // Rail display order: needs-attention first (mock UX-030: "blocked on top").
 const RAIL_GROUPS: { state: string; labelKey: string }[] = [
@@ -510,7 +511,7 @@ function TimelineRow({
 }) {
   const { t } = useTranslation();
   const shots = (event.refs || []).filter((r) => r.startsWith("attachment://"));
-  const when = new Date(event.ts).toLocaleTimeString([], {
+  const when = new Date(event.ts).toLocaleTimeString(intlLocale(), {
     hour: "2-digit",
     minute: "2-digit",
   });

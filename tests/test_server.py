@@ -1137,13 +1137,14 @@ def test_set_mode_persists_notice_once_then_markers(tmp_path):
         ws.send_json({"type": "set_mode", "mode": "auto-approve"})
         ev = ws.receive_json()
         assert ev["type"] == "mode_notice"
-        assert ev["data"]["title"] == "Auto-approve is on."
-        assert "uses a model" in ev["data"]["text"]
+        # i18n (ADR 0002): the server ships the enum; the GUI owns the sentence, so the
+        # assertion is on the structured contract, not on English prose.
+        assert ev["data"] == {"kind": "auto_approve"}
         ws.send_json({"type": "set_mode", "mode": "interactive"})
-        assert ws.receive_json()["data"] == {"text": "Ask for approval is on."}
+        assert ws.receive_json()["data"] == {"kind": "mode_switch", "mode": "interactive"}
         # Re-entering auto-approve: marker, never the banner again.
         ws.send_json({"type": "set_mode", "mode": "auto-approve"})
-        assert ws.receive_json()["data"] == {"text": "Auto-approve is on."}
+        assert ws.receive_json()["data"] == {"kind": "mode_switch", "mode": "auto-approve"}
 
     engine = manager._engines["modes1"]
     kinds = [m.get("kind") for m in engine.messages if m.get("role") == "notice"]
@@ -1163,13 +1164,13 @@ def test_connect_banners_a_session_already_in_auto_approve(tmp_path):
     with client.websocket_connect("/ws/session/modes2") as ws:
         assert ws.receive_json()["type"] == "ready"
         ev = ws.receive_json()
-        assert ev["type"] == "mode_notice" and ev["data"]["title"] == "Auto-approve is on."
+        assert ev["type"] == "mode_notice" and ev["data"] == {"kind": "auto_approve"}
     # A reconnect stays quiet: the banner is persisted (asserted below), not re-announced —
     # a set_mode echo of the SAME mode also stays silent (previous is new_mode).
     with client.websocket_connect("/ws/session/modes2") as ws:
         assert ws.receive_json()["type"] == "ready"
         ws.send_json({"type": "set_mode", "mode": "interactive"})
-        assert ws.receive_json()["data"] == {"text": "Ask for approval is on."}
+        assert ws.receive_json()["data"] == {"kind": "mode_switch", "mode": "interactive"}
     engine = manager._engines["modes2"]
     kinds = [m.get("kind") for m in engine.messages if m.get("role") == "notice"]
     assert kinds.count("mode_notice") == 1

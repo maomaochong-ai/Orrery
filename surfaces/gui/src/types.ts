@@ -232,6 +232,15 @@ export type Item =
       // blank-line-separated paragraphs, left-aligned. Used for the Auto-Approve
       // banner, which is prose rather than a status line.
       title?: string;
+      // i18n (ADR 0002 G4): a persisted notice carries server-authored English in `text`.
+      // That English is a snapshot of the language at write time, so a reload (or a
+      // language switch) would render it inside a Chinese transcript. `textKey`/
+      // `titleKey` name the semantic entry instead, and `textParams` fills its
+      // placeholders; `text`/`title` remain the fallback for text with no key (a raw
+      // provider error, a path, a model-authored description — content, not UI copy).
+      textKey?: string;
+      titleKey?: string;
+      textParams?: Record<string, string | number>;
       // mcp_error notices: the failing server's name + the full error, rendered as one
       // quiet line with the detail behind a disclosure and an Open-Connectors action.
       server?: string;

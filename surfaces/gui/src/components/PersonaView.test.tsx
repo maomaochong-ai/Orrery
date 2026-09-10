@@ -70,8 +70,19 @@ describe("PersonaView", () => {
     render(<PersonaView personaId="ops" />);
 
     expect(await screen.findByText("Ops Coworker")).toBeTruthy();
-    expect(screen.getByText("Operate and investigate")).toBeTruthy();
-    expect(screen.getByText("A careful, methodical operations engineer.")).toBeTruthy();
+    // Builtin personas render their display name/tagline through the locale catalog (ADR 0002); the
+    // manifest's raw English copy is only the fallback for third-party personas.
+    expect(
+      screen.getByText("Operate and investigate — runbooks, logs, infrastructure"),
+    ).toBeTruthy();
+    // Ops is a builtin with a catalog description too, so the catalog copy wins over the
+    // English prose the endpoint returned — that passthrough is only for third-party personas.
+    expect(
+      screen.getByText(
+        "An operations-focused coworker for investigating incidents, running runbooks, and producing operational deliverables.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText("A careful, methodical operations engineer.")).toBeNull();
     // tool calls sit behind a collapsed Advanced disclosure (UX-035)
     expect(screen.queryByText(/shell/)).toBeNull();
     fireEvent.click(screen.getByTestId("tool-calls-disclosure"));

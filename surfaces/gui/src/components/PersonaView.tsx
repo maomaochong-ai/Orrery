@@ -24,7 +24,7 @@ import {
 } from "../api";
 import { chooseFolder } from "../tauri";
 import { ConnectorBadge } from "../connectors/ConnectorIcon";
-import { fullPersonaName } from "../personaScope";
+import { fullPersonaName, personaDescription, personaTagline } from "../personaScope";
 import { Icon } from "./Icon";
 import { Markdown } from "./Markdown";
 import { Toggle } from "./Toggle";
@@ -60,6 +60,8 @@ export function PersonaView({
   const [confirmDel, setConfirmDel] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
+  // Localized copy: the catalog translation for builtins, the manifest prose otherwise.
+  const localizedDescription = personaDescription({ id: personaId, description: detail?.description });
   useEffect(() => {
     let live = true;
     let urls: string[] = [];
@@ -185,7 +187,7 @@ export function PersonaView({
               <h1 className="text-[20px] font-semibold tracking-tight">
                 {fullPersonaName(detail.name, personaId)}
               </h1>
-              <p className="text-[13px] text-muted mt-0.5">{detail.tagline}</p>
+              <p className="text-[13px] text-muted mt-0.5">{personaTagline(detail)}</p>
             </div>
             <div className="ml-auto flex items-center gap-2">
               <span className="text-[12px] text-muted">{detail.enabled ? t("persona.enabled") : t("persona.disabled")}</span>
@@ -194,12 +196,12 @@ export function PersonaView({
           </header>
 
           {/* about: bundle markdown + screenshot carousel */}
-          {(detail.description || mediaUrls.length > 0) && (
+          {(localizedDescription || mediaUrls.length > 0) && (
             <section>
               <div className={`${SEC_H} mb-1.5`}>{t("persona.about")}</div>
-              {detail.description && (
+              {localizedDescription && (
                 <div className="text-[14px] leading-relaxed text-ink/90">
-                  <Markdown text={detail.description} />
+                  <Markdown text={localizedDescription} />
                 </div>
               )}
               {mediaUrls.length > 0 && (
@@ -216,7 +218,7 @@ export function PersonaView({
                     )}
                     <img
                       src={mediaUrls[shot]}
-                      alt={t("persona.screenshot_alt", { name: detail.name, n: shot + 1 })}
+                      alt={t("persona.screenshot_alt", { name: fullPersonaName(detail.name, personaId), n: shot + 1 })}
                       className="flex-1 min-w-0 rounded-xl border border-line bg-panel"
                       data-testid="persona-media"
                     />

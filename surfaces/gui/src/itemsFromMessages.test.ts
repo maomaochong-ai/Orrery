@@ -62,9 +62,18 @@ describe("itemsFromMessages notices", () => {
     expect(items).toEqual([
       { kind: "user", text: "hi" },
       { kind: "assistant", text: "partial ans" },
-      { kind: "notice", tone: "warn", text: "Interrupted." },
+      { kind: "notice", tone: "warn", text: "", textKey: "app.notice.interrupted" },
       { kind: "user", text: "again" },
-      { kind: "notice", tone: "warn", text: "Error: model down", retriable: true },
+      // The provider's own message is content, so it stays verbatim in `text`; only the
+      // `Error: ` wrapper is copy, and the renderer adds it via the key (ADR 0002).
+      {
+        kind: "notice",
+        tone: "warn",
+        text: "model down",
+        textKey: "app.notice.error_detail",
+        textParams: { error: "model down" },
+        retriable: true,
+      },
     ]);
   });
 });
@@ -120,7 +129,11 @@ describe("itemsFromMessages mcp failure", () => {
     expect(items[1]).toEqual({
       kind: "notice",
       tone: "warn",
-      text: "MCP server “sales-db” didn’t start — its tools are unavailable here",
+      // The sentence is UI copy, so the item names a key instead of carrying English
+      // (ADR 0002). `detail` keeps the server's own output, which IS content.
+      text: "",
+      textKey: "app.notice.mcp_server_didnt_start",
+      textParams: { server: "sales-db" },
       server: "sales-db",
       detail: "MCP server “sales-db” failed to start",
     });
@@ -130,7 +143,13 @@ describe("itemsFromMessages mcp failure", () => {
     const items = itemsFromMessages([
       { role: "notice", kind: "mcp_error", text: "something opaque went wrong" },
     ] as any);
-    expect(items[0]).toEqual({ kind: "notice", tone: "warn", text: "something opaque went wrong" });
+    expect(items[0]).toEqual({
+      kind: "notice",
+      tone: "warn",
+      text: "something opaque went wrong",
+      textKey: "app.notice.mcp_failed_to_start",
+      detail: "something opaque went wrong",
+    });
   });
 
   it("renders a project_presence notice as one quiet info line, never an error", () => {
@@ -148,3 +167,83 @@ describe("itemsFromMessages mcp failure", () => {
     });
   });
 });
+
+// ADR 0002: the server sends structured fields, and the renderer names the sentence. These
+// cases pin the key selection, so a later edit cannot quietly fall back to English prose.
+describe("itemsFromMessages notice keys (ADR 0002)", () => {
+  const only = (m: any) => itemsFromMessages([m] as any)[0] as any;
+
+  it("names the model-switch key, with the vision variant when the model can't see", () => {
+    expect(only({ role: "notice", kind: "model_switch", model: "Kimi K2.6" })).toMatchObject({
+      kind: "notice",
+      tone: "info",
+      textKey: "app.notice.model_switched_to",
+      textParams: { model: "Kimi K2.6" },
+    });
+    expect(
+      only({ role: "notice", kind: "model_switch", model: "Text Only", vision_warning: true })
+        .textKey,
+    ).toBe("app.notice.model_switched_vision_warning");
+  });
+
+  it("keeps a model_switch marker with no model field as written (legacy)", () => {
+    const item = only({ role: "notice", kind: "model_switch", text: "Model switched to Old" });
+    expect(item).toEqual({ kind: "notice", tone: "info", text: "Model switched to Old" });
+  });
+
+  it("says which limb of the compaction policy fired", () => {
+    expect(only({ role: "notice", kind: "compacted", reason: "summarize" }).textKey).toBe(
+      "app.notice.context_compacted_here",
+    );
+    expect(only({ role: "notice", kind: "compacted", reason: "trim" }).textKey).toBe(
+      "app.notice.context_trimmed",
+    );
+    // No reason → nothing structured to rebuild, so the stored sentence is replayed.
+    expect(only({ role: "notice", kind: "compacted", text: "old" })).toEqual({
+      kind: "notice",
+      tone: "info",
+      text: "old",
+    });
+  });
+
+  it("picks the project_presence key from the counts the server sent", () => {
+    expect(only({ role: "notice", kind: "project_presence", label: "notes", memories: 3 }).textKey)
+      .toBe("app.notice.project_presence_memory");
+    expect(only({ role: "notice", kind: "project_presence", label: "notes", board: true }).textKey)
+      .toBe("app.notice.project_presence_board");
+    expect(
+      only({ role: "notice", kind: "project_presence", label: "notes", memories: 2, board: true })
+        .textKey,
+    ).toBe("app.notice.project_presence_both");
+  });
+
+  it("names the auto-approve pause with the strike count", () => {
+    expect(only({ role: "notice", kind: "reviewer_paused", count: 4 })).toMatchObject({
+      textKey: "app.notice.auto_approve_paused",
+      textParams: { count: 4 },
+    });
+  });
+
+  it("names the one-off mode explainer and the mode-on line", () => {
+    expect(only({ role: "notice", kind: "mode_notice" })).toMatchObject({
+      titleKey: "app.notice.auto_approve_title",
+      textKey: "app.notice.auto_approve_body",
+    });
+    expect(only({ role: "notice", kind: "mode_switch", mode: "plan" })).toMatchObject({
+      textKey: "app.notice.mode_is_on",
+      textParams: { mode: "plan" },
+    });
+  });
+
+  it("maps a named failure to its own key and keeps the raw error only as a param", () => {
+    expect(
+      only({ role: "notice", kind: "error", error_kind: "unparsed_tool_call", model: "Kimi K2.6" }),
+    ).toMatchObject({ textKey: "app.notice.unparsed_tool_call", textParams: { model: "Kimi K2.6" } });
+    expect(only({ role: "notice", kind: "error", error_kind: "no_quota", model: "M" }).textKey).toBe(
+      "app.notice.model_no_quota",
+    );
+    expect(only({ role: "notice", kind: "error", error_kind: "no_access", model: "M" }).textKey)
+      .toBe("app.notice.model_no_access");
+  });
+});
+

@@ -92,12 +92,38 @@ export function itemsFromMessages(messages: ConversationMessage[]): Item[] {
       // the Transcript only offers the button when it's the transcript tail.
       items.push(
         m.kind === "interrupted"
-          ? { kind: "notice", tone: "warn", text: "Interrupted." }
+          ? // i18n (ADR 0002): the marker itself is copy, so it names a key and the renderer
+            // says it in the current language. `text` stays as the fallback for a catalog
+            // that has no entry, and for transcripts written before keys existed.
+            { kind: "notice", tone: "warn", text: m.text || "", textKey: "app.notice.interrupted" }
           : m.kind === "model_switch"
-            ? { kind: "notice", tone: "info", text: m.text || "Model switched" }
+            ? m.model
+              ? // New-format marker: the server named the model, so the sentence is rebuilt
+                // here rather than replayed from the English frozen at write time.
+                {
+                  kind: "notice",
+                  tone: "info",
+                  text: m.text || "",
+                  textKey: m.vision_warning
+                    ? "app.notice.model_switched_vision_warning"
+                    : "app.notice.model_switched_to",
+                  textParams: { model: String(m.model) },
+                }
+              : // Legacy marker: only the sentence was persisted, so replay it verbatim.
+                { kind: "notice", tone: "info", text: m.text || "" }
             : m.kind === "compacted"
               ? // The subtle "compacted here" divider (OPE-27) — the transcript itself is intact.
-                { kind: "notice", tone: "info", text: m.text || "Context compacted" }
+                // `reason` says which limb of the policy fired (summarized vs trimmed); a
+                // legacy marker carries only the sentence, so it is replayed as written.
+                m.reason
+                ? {
+                    kind: "notice",
+                    tone: "info",
+                    text: m.text || "",
+                    textKey:
+                      m.reason === "trim" ? "app.notice.context_trimmed" : "app.notice.context_compacted_here",
+                  }
+                : { kind: "notice", tone: "info", text: m.text || "" }
               : m.kind === "mcp_error"
                 ? // A configured MCP server failed to start for this session — informational,
                   // NOT retriable (retry re-runs the model turn, which can't fix a dead server).
@@ -106,18 +132,82 @@ export function itemsFromMessages(messages: ConversationMessage[]): Item[] {
                   // transcripts collapse too instead of keeping the wall of stderr.
                   mcpNoticeItem(m)
                 : m.kind === "project_presence"
-                  ? // Grant-time pointer (pass 20): the granted folder already has
-                    // memory/board — informational, one quiet line.
-                    { kind: "notice", tone: "info", text: m.text || "" }
+                  ? m.label
+                    ? // Grant-time pointer (pass 20): the granted folder already has
+                      // memory/board. The counts are server data, so the line is rebuilt here.
+                      {
+                        kind: "notice",
+                        tone: "info",
+                        text: m.text || "",
+                        textKey:
+                          Number(m.memories || 0) > 0 && m.board
+                            ? "app.notice.project_presence_both"
+                            : Number(m.memories || 0) > 0
+                              ? "app.notice.project_presence_memory"
+                              : "app.notice.project_presence_board",
+                        textParams: {
+                          label: String(m.label),
+                          count: Number(m.memories || 0),
+                        },
+                      }
+                    : { kind: "notice", tone: "info", text: m.text || "" }
                   : m.kind === "reviewer_paused"
                     ? // §8.4 breaker: auto-approve paused itself for the rest of the turn.
-                      { kind: "notice", tone: "info", text: m.text || "Auto-approve paused for the rest of this turn." }
+                      // `count` is the persisted strike count; a legacy marker has none, so
+                      // its own sentence is replayed rather than a guessed number.
+                      m.count
+                      ? {
+                          kind: "notice",
+                          tone: "info",
+                          text: m.text || "",
+                          textKey: "app.notice.auto_approve_paused",
+                          textParams: { count: Number(m.count) },
+                        }
+                      : { kind: "notice", tone: "info", text: m.text || "" }
                     : m.kind === "mode_notice"
                       ? // The once-per-session Auto-Approve explainer, in place forever.
-                        { kind: "notice", tone: "info", title: (m as any).title || "Auto-approve is on.", text: m.text || "" }
+                        {
+                          kind: "notice",
+                          tone: "info",
+                          title: m.title || "",
+                          titleKey: "app.notice.auto_approve_title",
+                          text: m.text || "",
+                          textKey: "app.notice.auto_approve_body",
+                        }
                       : m.kind === "mode_switch"
-                        ? { kind: "notice", tone: "info", text: m.text || "" }
-                  : { kind: "notice", tone: "warn", text: "Error: " + (m.text || "unknown"), retriable: true },
+                        ? // "Plan is on." — the label is a mode name (code-adjacent), so the
+                          // server sends the enum and the renderer names it.
+                          {
+                            kind: "notice",
+                            tone: "info",
+                            text: m.text || "",
+                            textKey: "app.notice.mode_is_on",
+                            textParams: { mode: String(m.mode || "") },
+                          }
+                        : {
+                            kind: "notice",
+                            tone: "warn",
+                            // The stored text stays as written; the `Error: ` wrapper around it
+                            // is UI copy, so the renderer adds it in the current language.
+                            text: m.text || "",
+                            // A named failure is said in the UI's own words; anything else is
+                            // the provider's own message, kept verbatim inside the wrapper.
+                            textKey:
+                              m.error_kind === "unparsed_tool_call"
+                                ? "app.notice.unparsed_tool_call"
+                                : m.error_kind === "no_quota"
+                                  ? "app.notice.model_no_quota"
+                                  : m.error_kind === "no_access"
+                                    ? "app.notice.model_no_access"
+                                    : "app.notice.error_detail",
+                            textParams:
+                              m.error_kind === "unparsed_tool_call"
+                                ? { model: String(m.model || "") }
+                                : m.error_kind === "no_quota" || m.error_kind === "no_access"
+                                  ? { model: String(m.model || "") }
+                                  : { error: m.text || "" },
+                            retriable: true,
+                          },
       );
     }
     // system messages are omitted; tool-result messages are folded into the tool row above
@@ -130,14 +220,24 @@ function mcpNoticeItem(m: ConversationMessage): Item {
   const server =
     (m.server && String(m.server)) || (text.match(/MCP server [“"]([^”"]+)[”"]/) || [])[1];
   if (!server)
-    return { kind: "notice", tone: "warn", text: text || "An MCP server failed to start" };
+    return {
+      kind: "notice",
+      tone: "warn",
+      text: text || "",
+      textKey: "app.notice.mcp_failed_to_start",
+      // The raw output is content, so it is kept verbatim and shown behind Details.
+      detail: text || undefined,
+    };
   // The old format appended a plain-text Settings pointer — the button replaces it.
   const detail = text.replace(/\s*—\s*see Settings ▸ Connectors\s*$/u, "");
   return {
     kind: "notice",
     tone: "warn",
-    text: `MCP server “${server}” didn’t start — its tools are unavailable here`,
+    text: "",
+    textKey: "app.notice.mcp_server_didnt_start",
+    textParams: { server },
     server,
+    // `detail` is the server's own stderr/stdout — content, never translated.
     detail: detail || undefined,
   };
 }

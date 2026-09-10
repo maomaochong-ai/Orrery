@@ -74,6 +74,14 @@ export const setAutostart = (enabled: boolean) => invoke<boolean>("set_autostart
 export const getKeepAwake = () => invoke<boolean>("get_keep_awake");
 export const setKeepAwake = (enabled: boolean) => invoke<boolean>("set_keep_awake", { enabled });
 
+/** Shell-persisted language choice (desktop.json `lang`) — the single source of truth for UI
+ * language (ADR 0001). null = never explicitly chosen → the product default (zh) applies.
+ * Browser dev (no Tauri) resolves to null. */
+export const getLanguage = () => invoke<string | null>("get_language");
+/** Persist the language choice to the shell (desktop.json) and rebuild native tray copy. */
+export const setShellLanguage = (lang: string) => invoke<void>("set_language", { lang });
+
+
 /** Begin native window dragging from a custom title/header region. */
 export const startWindowDrag = () => invoke<boolean>("start_window_drag");
 

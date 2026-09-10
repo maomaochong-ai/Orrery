@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Transcript } from "./Transcript";
 import { humanizeTool } from "../humanize";
+import { testT } from "../locales/test-t";
 import type { Item } from "../types";
+import { intlLocale } from "../i18n";
 
 afterEach(cleanup);
 
@@ -222,8 +224,8 @@ describe("bubble hover affordances (FB-005)", () => {
     const stamps = screen.getAllByTestId("bubble-ts");
     expect(stamps).toHaveLength(1); // the ts-less assistant bubble shows none
     const when = new Date(TS * 1000);
-    expect(stamps[0].textContent).toBe(when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
-    expect(stamps[0].getAttribute("title")).toBe(when.toLocaleString());
+    expect(stamps[0].textContent).toBe(when.toLocaleTimeString(intlLocale(), { hour: "numeric", minute: "2-digit" }));
+    expect(stamps[0].getAttribute("title")).toBe(when.toLocaleString(intlLocale()));
   });
 });
 
@@ -287,27 +289,27 @@ describe("memory save notice", () => {
 
 describe("humanizeTool", () => {
   it("prefers run_shell's model-written description and keeps the command as the object", () => {
-    const line = humanizeTool("run_shell", { command: "git log --since=yesterday", description: "List yesterday's merges" });
+    const line = humanizeTool(testT(), "run_shell", { command: "git log --since=yesterday", description: "List yesterday's merges" });
     expect(line.pre).toBe("Ran ");
     expect(line.obj).toBe("git log --since=yesterday");
     expect(line.post).toContain("list yesterday's merges");
   });
 
   it("falls back to 'Used <tool> — <short args>' for unknown tools", () => {
-    const line = humanizeTool("gmail_search_messages", { query: "from:ci" });
+    const line = humanizeTool(testT(), "gmail_search_messages", { query: "from:ci" });
     expect(line.pre).toBe("Used gmail_search_messages");
     expect(line.post).toContain("query=from:ci");
   });
 
   it("summarizes todo_write by its single item and status", () => {
-    const line = humanizeTool("todo_write", { todos: [{ content: "Post the digest", status: "in_progress" }] });
+    const line = humanizeTool(testT(), "todo_write", { todos: [{ content: "Post the digest", status: "in_progress" }] });
     expect(line.pre).toBe("Updated the plan — ");
     expect(line.obj).toContain("Post the digest");
     expect(line.post).toBe(" → in progress");
   });
 
   it("still renders pre-rename todo_write histories (legacy `items` key)", () => {
-    const line = humanizeTool("todo_write", { items: [{ content: "Old plan", status: "pending" }] });
+    const line = humanizeTool(testT(), "todo_write", { items: [{ content: "Old plan", status: "pending" }] });
     expect(line.obj).toContain("Old plan");
   });
 });

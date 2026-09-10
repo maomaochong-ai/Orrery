@@ -5525,11 +5525,30 @@ class SessionManager:
         self.session_store.touch_workspace(str(resolved))
         # Grant-time notice (pass 20): if this directory's project already has
         # memory or a board, say so — one line, pointer only, to agent + user.
-        notice = self._project_notice(str(resolved))
+        presence = self._project_notice(str(resolved))
         engine = self._engines.get(session_id)
-        if notice and engine is not None:
-            engine._append_notice("project_presence", notice)
-        return {"ok": True, "roots": self.get_roots(session_id), "notice": notice}
+        if presence and engine is not None:
+            # i18n (ADR 0002): persist the counts alongside the sentence — the renderer
+            # rebuilds the line from them, so a reload or a language switch reads right.
+            engine._append_notice(
+                "project_presence",
+                presence["text"],
+                label=presence["label"],
+                memories=presence["memories"],
+                board=presence["board"],
+            )
+        return {
+            "ok": True,
+            "roots": self.get_roots(session_id),
+            "notice": presence["text"] if presence else None,
+        }
+
+    def _project_notice(self, path: str) -> Optional[dict[str, Any]]:
+        """Presence pointer for a newly granted directory, or None.
+
+        Returns the raw parts (label, entry counts) next to the assembled English sentence:
+        the sentence is the persisted fallback, the parts are what the GUI re-renders from.
+        """
 
     def _project_notice(self, path: str) -> Optional[str]:
         """One-line presence pointer for a newly granted directory, or None."""
@@ -5548,7 +5567,12 @@ class SessionManager:
         if not parts:
             return None
         label = project_label(key)["label"]
-        return f"“{label}” already has {' and '.join(parts)} — bind it by name or start a session there to use it."
+        return {
+            "text": f"“{label}” already has {' and '.join(parts)} — bind it by name or start a session there to use it.",
+            "label": label,
+            "memories": int(pres["memories"] or 0),
+            "board": bool(pres["board_items"]),
+        }
 
     def remove_root(self, session_id: str, path: str) -> dict[str, Any]:
         """Revoke a previously-added folder. The primary scratch cannot be removed."""
@@ -5685,7 +5709,10 @@ class SessionManager:
         return [
             {
                 "session_id": r.session_id,
-                "title": r.title or "New session",
+                # A session with no title yet is unnamed: send "" and let the renderer name
+                # it in the current UI language (ADR 0002). Server-side English would be
+                # frozen into whatever language was live when the row was first listed.
+                "title": r.title or "",
                 "workspace": r.workspace,
                 "agent": r.agent,
                 "model": r.model,

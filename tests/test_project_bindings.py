@@ -171,7 +171,11 @@ def test_grant_notice_fires_on_existing_memory(tmp_path):
         "fact", scope=Scope.WORKSPACE, workspace=str(granted.resolve())
     )
     notice = manager._project_notice(str(granted))
-    assert notice is not None and "project memory (1 entries)" in notice
+    # i18n (ADR 0002): the notice carries counts, not an English sentence — the renderer
+    # rebuilds the line in the current UI language (and after a reload).
+    assert notice is not None
+    assert notice["memories"] == 1 and notice["board"] is False
+    assert notice["label"] == str(granted.resolve())
 
     empty = tmp_path / "fresh"
     empty.mkdir()

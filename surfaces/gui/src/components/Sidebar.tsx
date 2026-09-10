@@ -30,15 +30,16 @@ import { baseName } from "../paths";
 
 // Session surfaces shown as accordions, in display order. The surfaced personas drive this list
 // (so third-party / Ops personas appear); the hardcoded set is the fallback before personas load.
-const SURFACES: { key: string; label: string; icon: IconName; cls: string }[] = [
-  { key: "cowork", label: "Coworker", icon: "diamond", cls: "ico-cowork" },
-  { key: "chat", label: "Chat", icon: "chat", cls: "ico-chat" },
-  { key: "code", label: "Code", icon: "code", cls: "ico-code" },
+const SURFACES: { key: string; label?: string; labelKey?: string; icon: IconName; cls: string }[] = [
+  { key: "cowork", labelKey: "personaName.cowork", icon: "diamond", cls: "ico-cowork" },
+  { key: "chat", labelKey: "personaName.chat", icon: "chat", cls: "ico-chat" },
+  { key: "code", labelKey: "personaName.code", icon: "code", cls: "ico-code" },
 ];
 
 const surfaceFromPersona = (p: Persona) => ({
   key: p.id,
   label: shortPersonaName(p.name, p.id),
+  labelKey: undefined,
   icon: personaGlyph(p.icon, p.requires_folder),
   cls: `ico-${p.icon || "cowork"}`,
 });
@@ -533,7 +534,9 @@ export function Sidebar(props: Props) {
   // A compact session row (mock §141 grouped/recent rows): one-line title + right-side indicators,
   // with the ⋮ actions kebab revealed on hover. Used in accordion bodies + grouped cards.
   const sessionRow = (s: SessionInfo, opts: { showTime?: boolean } = {}) => {
-    const title = s.title || s.session_id;
+    // A session with no title yet is unnamed, not English: the server sends "" and the
+    // renderer names it in the current UI language (ADR 0002).
+    const title = s.title || t("sidebar.new_session");
     const editing = editingId === s.session_id;
     const active = s.session_id === props.activeSession;
     const commitRename = () => {
@@ -606,7 +609,7 @@ export function Sidebar(props: Props) {
   // they return, surface the persona on hover (e.g. in the row tooltip) — not as a subtitle.
   const cardRow = (s: SessionInfo) => {
     const active = s.session_id === props.activeSession;
-    const title = s.title || s.session_id;
+    const title = s.title || t("sidebar.new_session");
     const editing = editingId === s.session_id;
     const commitRename = () => {
       const next = editValue.trim();
@@ -787,7 +790,7 @@ export function Sidebar(props: Props) {
                         >
                           {checked && <span className="text-[9px] leading-none">✓</span>}
                         </span>
-                        <span className="flex-1 truncate">{p.name}</span>
+                        <span className="flex-1 truncate">{shortPersonaName(p.name, p.id)}</span>
                       </button>
                     );
                   })}
@@ -1103,7 +1106,7 @@ export function Sidebar(props: Props) {
                           (isCurrent(s.key) ? "font-semibold text-ink" : "font-medium text-ink")
                         }
                       >
-                        {s.label}
+                        {s.labelKey ? t(s.labelKey) : s.label}
                       </span>
                       <LiveDot state={liveByPersona.get(s.key)} />
                       <AttnBadge n={attnByPersona.get(s.key) || 0} />

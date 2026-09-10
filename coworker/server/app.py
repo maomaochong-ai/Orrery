@@ -145,6 +145,15 @@ def _connector_title(name: str) -> str:
     return d.title if d else (name[:1].upper() + name[1:])
 
 
+
+def _labels() -> dict[str, str]:
+    """Full model-id → display label, for notices that must name the model in the UI's
+    language (ADR 0002). The renderer rebuilds the sentence from this label, so the
+    persisted English text is only ever a fallback."""
+    from ..providers.matrix import model_labels
+
+    return model_labels()
+
 _CONNECT_FAILED_DETAIL = (
     "Something went wrong finishing this connection. "
     "Close this tab and try again from OpenWorker."
@@ -2398,7 +2407,20 @@ def create_app(manager: SessionManager) -> FastAPI:
             manager.persist_session(session_id)
             await manager.broadcast_session(
                 session_id,
-                {"type": "model_changed", "data": {"model": model, "text": notice}},
+                # i18n (ADR 0002): `model` stays the full id (the picker binds to it);
+                # `label` is the display name the renderer needs to rebuild the notice
+                # sentence in the current UI language. `text` is the English fallback.
+                {
+                    "type": "model_changed",
+                    "data": {
+                        "model": model,
+                        "label": _labels().get(model, model),
+                        "vision_warning": bool(
+                            getattr(engine, "last_switch_vision_warning", False)
+                        ),
+                        "text": notice,
+                    },
+                },
             )
 
         def _resolve_pending(resolution: str) -> None:
@@ -2533,29 +2555,37 @@ def create_app(manager: SessionManager) -> FastAPI:
             from coworker.permissions import AUTO_APPROVE_NOTICE
 
             engine._append_notice(
-                "mode_notice", AUTO_APPROVE_NOTICE, title="Auto-approve is on."
+                "mode_notice",
+                AUTO_APPROVE_NOTICE,
+                title="Auto-approve is on.",
             )
             manager.save(session_id, engine, touch=False)  # migration ≠ activity
             await ws.send_json(
                 {
                     "type": "mode_notice",
-                    "data": {
-                        "title": "Auto-approve is on.",
-                        "text": AUTO_APPROVE_NOTICE,
-                    },
+                    "data": {"kind": "auto_approve"},
                 }
             )
         inbound_times: deque[float] = deque()
 
-        async def reject_input(reason: str) -> None:
+        async def reject_input(reason: str, code: str = "", **params) -> None:
             # Input validation failures are not provider failures and must not offer "Retry"
             # or flush an in-progress assistant stream in the GUI.
-            await ws.send_json({"type": "input_rejected", "data": {"error": reason}})
+            # i18n (ADR 0002): `code` names the semantic key, so the renderer says the reason
+            # in the UI's own language; `reason` stays the English fallback for logs and for
+            # a client that predates the field.
+            await ws.send_json(
+                {
+                    "type": "input_rejected",
+                    "data": {"error": reason, "reason_code": code, "params": params},
+                }
+            )
 
         async def claim_turn(*, retry: bool = False, content=None, display=None) -> None:
             if not manager.try_mark_running(session_id):
                 await reject_input(
-                    "This session is already running a turn. Wait for it to finish or stop it."
+                    "This session is already running a turn. Wait for it to finish or stop it.",
+                    "session_busy",
                 )
                 return
             asyncio.create_task(run_turn(content, retry=retry, display=display))
@@ -2565,7 +2595,7 @@ def create_app(manager: SessionManager) -> FastAPI:
                 try:
                     message = await ws.receive_json()
                 except (json.JSONDecodeError, UnicodeDecodeError):
-                    await reject_input("Invalid WebSocket message: expected JSON.")
+                    await reject_input("Invalid WebSocket message: expected JSON.", "bad_message")
                     continue
 
                 now = asyncio.get_running_loop().time()
@@ -2575,17 +2605,23 @@ def create_app(manager: SessionManager) -> FastAPI:
                 ):
                     inbound_times.popleft()
                 if len(inbound_times) >= _WS_RATE_LIMIT_COUNT:
-                    await reject_input("Too many WebSocket messages; reconnect and try again.")
+                    await reject_input(
+                        "Too many WebSocket messages; reconnect and try again.", "too_many_messages"
+                    )
                     await ws.close(code=1008)
                     return
                 inbound_times.append(now)
 
                 if not isinstance(message, dict):
-                    await reject_input("Invalid WebSocket message: expected an object.")
+                    await reject_input(
+                        "Invalid WebSocket message: expected an object.", "bad_message"
+                    )
                     continue
                 kind = message.get("type")
                 if not isinstance(kind, str):
-                    await reject_input("Invalid WebSocket message: missing string type.")
+                    await reject_input(
+                        "Invalid WebSocket message: missing string type.", "bad_message"
+                    )
                     continue
                 if kind == "approval":
                     _resolve_pending(message.get("decision", "deny"))
@@ -2637,9 +2673,11 @@ def create_app(manager: SessionManager) -> FastAPI:
                     name = message.get("name")
                     arguments = message.get("arguments")
                     if not isinstance(name, str) or not name:
-                        await reject_input("Invalid allow_anyway: missing tool name.")
+                        await reject_input("Invalid allow_anyway: missing tool name.", "bad_message")
                     elif arguments is not None and not isinstance(arguments, dict):
-                        await reject_input("Invalid allow_anyway: arguments must be an object.")
+                        await reject_input(
+                            "Invalid allow_anyway: arguments must be an object.", "bad_message"
+                        )
                     else:
                         engine.approve_action_once(name, arguments or {})
                 elif kind == "interrupt":
@@ -2665,10 +2703,7 @@ def create_app(manager: SessionManager) -> FastAPI:
                             # session enters Auto-Approve, a one-line marker otherwise.
                             # Server-authored + persisted, so reloads show it in place
                             # exactly once instead of re-announcing on every restart.
-                            from coworker.permissions import (
-                                AUTO_APPROVE_NOTICE,
-                                MODE_LABELS,
-                            )
+                            from coworker.permissions import AUTO_APPROVE_NOTICE
 
                             if new_mode is Mode.AUTO_APPROVE and not any(
                                 m.get("kind") == "mode_notice"
@@ -2679,18 +2714,18 @@ def create_app(manager: SessionManager) -> FastAPI:
                                     AUTO_APPROVE_NOTICE,
                                     title="Auto-approve is on.",
                                 )
-                                notice_data = {
-                                    "title": "Auto-approve is on.",
-                                    "text": AUTO_APPROVE_NOTICE,
-                                }
+                                # i18n (ADR 0002): ship the enum, not the sentence. The
+                                # renderer owns the copy, so a language switch or a reload
+                                # never replays English inside a Chinese transcript.
+                                notice_data = {"kind": "auto_approve"}
                             else:
-                                label = MODE_LABELS.get(
-                                    new_mode.value, new_mode.value
-                                )
                                 engine._append_notice(
-                                    "mode_switch", f"{label} is on."
+                                    "mode_switch", None, mode=new_mode.value
                                 )
-                                notice_data = {"text": f"{label} is on."}
+                                notice_data = {
+                                    "kind": "mode_switch",
+                                    "mode": new_mode.value,
+                                }
                             # A mode switch with no accompanying message is bookkeeping,
                             # not activity (owner ruling 2026-08-24): the transcript
                             # records it, Recents doesn't reorder. The next real turn's
@@ -2703,7 +2738,7 @@ def create_app(manager: SessionManager) -> FastAPI:
                 elif kind == "set_model":
                     model = message.get("model")
                     if model is not None and not isinstance(model, str):
-                        await reject_input("Invalid model: expected a string.")
+                        await reject_input("Invalid model: expected a string.", "bad_model")
                     else:
                         await _apply_model(model)
                 elif kind == "user_message":
@@ -2711,7 +2746,9 @@ def create_app(manager: SessionManager) -> FastAPI:
                     if raw_text is None:
                         raw_text = ""
                     if not isinstance(raw_text, str):
-                        await reject_input("Invalid message text: expected a string.")
+                        await reject_input(
+                            "Invalid message text: expected a string.", "bad_message_text"
+                        )
                         continue
                     text = raw_text.strip()
                     raw_attachments = message.get("attachments")
@@ -2721,36 +2758,51 @@ def create_app(manager: SessionManager) -> FastAPI:
                     if not isinstance(attachments, list):
                         await reject_input("Invalid attachments: expected a list.")
                         continue
-                    reject = None
+                    # i18n (ADR 0002): each rejection carries a semantic `code` plus any numbers
+                    # it interpolates, so the renderer can say it in the UI's own language; the
+                    # sentence beside it is the English fallback.
+                    reject: Optional[tuple[str, str, dict[str, Any]]] = None
                     if len(text) > _MAX_MESSAGE_TEXT_CHARS:
                         reject = (
                             f"Message too long ({len(text)} chars; "
-                            f"limit {_MAX_MESSAGE_TEXT_CHARS})."
+                            f"limit {_MAX_MESSAGE_TEXT_CHARS}).",
+                            "message_too_long",
+                            {"actual": len(text), "limit": _MAX_MESSAGE_TEXT_CHARS},
                         )
                     elif len(attachments) > _MAX_ATTACHMENTS:
                         reject = (
                             f"Too many attachments ({len(attachments)}; "
-                            f"limit {_MAX_ATTACHMENTS})."
+                            f"limit {_MAX_ATTACHMENTS}).",
+                            "too_many_attachments",
+                            {"actual": len(attachments), "limit": _MAX_ATTACHMENTS},
                         )
                     elif any(not isinstance(a, dict) for a in attachments):
-                        reject = "Invalid attachment: expected an object."
+                        reject = ("Invalid attachment: expected an object.", "bad_attachment", {})
                     elif _json_value_size(attachments) > _MAX_ATTACHMENTS_BYTES:
-                        reject = "Attachments too large (limit 15 MB per message)."
+                        reject = (
+                            "Attachments too large (limit 15 MB per message).",
+                            "attachments_too_large",
+                            {"limit_mb": 15},
+                        )
                     else:
                         for attachment in attachments:
                             attachment_kind = attachment.get("kind")
                             name = attachment.get("name")
                             mime = attachment.get("mime")
                             if attachment_kind not in {"image", "pdf", "text"}:
-                                reject = "Invalid attachment kind."
+                                reject = ("Invalid attachment kind.", "bad_attachment_kind", {})
                             elif name is not None and (
                                 not isinstance(name, str) or len(name) > 1024
                             ):
-                                reject = "Invalid attachment name."
+                                reject = ("Invalid attachment name.", "bad_attachment_name", {})
                             elif mime is not None and (
                                 not isinstance(mime, str) or len(mime) > 255
                             ):
-                                reject = "Invalid attachment MIME type."
+                                reject = (
+                                    "Invalid attachment MIME type.",
+                                    "bad_attachment_mime",
+                                    {},
+                                )
                             elif attachment_kind == "image":
                                 data = attachment.get("data_url")
                                 if (
@@ -2759,7 +2811,11 @@ def create_app(manager: SessionManager) -> FastAPI:
                                     or ";base64," not in data
                                     or len(data) > MAX_IMAGE_CHARS
                                 ):
-                                    reject = "Invalid or oversized image attachment."
+                                    reject = (
+                                        "Invalid or oversized image attachment.",
+                                        "bad_attachment_image",
+                                        {},
+                                    )
                             elif attachment_kind == "pdf":
                                 data = attachment.get("data_url")
                                 if (
@@ -2769,25 +2825,34 @@ def create_app(manager: SessionManager) -> FastAPI:
                                     )
                                     or len(data) > MAX_PDF_CHARS
                                 ):
-                                    reject = "Invalid or oversized PDF attachment."
+                                    reject = (
+                                        "Invalid or oversized PDF attachment.",
+                                        "bad_attachment_pdf",
+                                        {},
+                                    )
                             else:
                                 body = attachment.get("text")
                                 if (
                                     not isinstance(body, str)
                                     or len(body) > MAX_TEXT_CHARS
                                 ):
-                                    reject = "Invalid or oversized text attachment."
+                                    reject = (
+                                        "Invalid or oversized text attachment.",
+                                        "bad_attachment_text",
+                                        {},
+                                    )
                             if reject is not None:
                                 break
                     if reject is not None:
-                        await reject_input(reject)
+                        await reject_input(reject[0], reject[1], **reject[2])
+                        continue
                         continue
                     # The composer sends its visible model with every message — the FIRST
                     # one binds the session (race-proof across reconnects; see api.ts
                     # Session.userMessage), later ones may switch it (notice persisted).
                     model = message.get("model")
                     if model is not None and not isinstance(model, str):
-                        await reject_input("Invalid model: expected a string.")
+                        await reject_input("Invalid model: expected a string.", "bad_model")
                         continue
                     # Force-run (SKILLS-SPEC §4.1 #3): the composer's `/skill` pick rides as a
                     # separate field. Validated against the session's effective menu — a muted
@@ -2798,13 +2863,15 @@ def create_app(manager: SessionManager) -> FastAPI:
                     display = None
                     if skill is not None:
                         if not isinstance(skill, str) or not skill.strip():
-                            await reject_input("Invalid skill: expected a name.")
+                            await reject_input("Invalid skill: expected a name.", "bad_skill_name")
                             continue
                         skill = skill.strip()
                         menu = manager.effective_skill_names(session_id, workspace)
                         if skill not in menu:
                             await reject_input(
-                                f"Skill '{skill}' is not available in this session."
+                                f"Skill '{skill}' is not available in this session.",
+                                "skill_unavailable",
+                                skill=skill,
                             )
                             continue
                         display = f"/{skill}" + (f" {text}" if text else "")
@@ -2818,7 +2885,9 @@ def create_app(manager: SessionManager) -> FastAPI:
                         content = build_user_content(text, attachments)
                         await claim_turn(content=content, display=display)
                 else:
-                    await reject_input(f"Unknown WebSocket message type: {kind}.")
+                    await reject_input(
+                        f"Unknown WebSocket message type: {kind}.", "unknown_message", kind=str(kind)
+                    )
         except WebSocketDisconnect:
             pass
         finally:

@@ -15,6 +15,7 @@ import { BrandIcon } from "./brandIcons";
 import { Icon } from "./Icon";
 import { Markdown } from "./Markdown";
 import { PersonaHero } from "./PersonaHero";
+import { personaDescription, personaDisplayName, personaTagline } from "../personaScope";
 
 // The Persona Gallery, as a screen-sized modal over Settings ▸ Personas (the catalog
 // wants room the inline section never had; installs finish back on the Personas page,
@@ -135,7 +136,10 @@ export function GalleryModal({
   const visible = cards.filter(
     (p) =>
       (source === "all" || sourceOf(p) === source) &&
-      (!q || `${p.name} ${p.tagline} ${p.description}`.toLowerCase().includes(q)),
+      (!q ||
+        `${p.name} ${personaDisplayName(p.name, p.slug)} ${p.tagline} ${personaTagline({ id: p.slug, tagline: p.tagline })} ${personaDescription({ id: p.slug, description: p.description })}`
+          .toLowerCase()
+          .includes(q)),
   );
   const featured = visible.filter((p) => p.featured);
   const teamCount = cards.filter((p) => sourceOf(p) === "team").length;
@@ -185,8 +189,10 @@ export function GalleryModal({
               >
                 <PersonaHero slug={p.slug} height={88} />
                 <div className="p-3">
-                  <div className="text-[13px] font-semibold">{p.name}</div>
-                  <div className="text-[12px] text-muted leading-snug mt-0.5 mb-2">{p.tagline}</div>
+                  <div className="text-[13px] font-semibold">{personaDisplayName(p.name, p.slug)}</div>
+                  <div className="text-[12px] text-muted leading-snug mt-0.5 mb-2">
+                    {personaTagline({ id: p.slug, tagline: p.tagline })}
+                  </div>
                   <div className="flex flex-wrap gap-1.5">
                     {p.recommended_connectors.slice(0, 3).map((c) => (
                       <ConnectorChip key={c} name={c} />
@@ -214,13 +220,15 @@ export function GalleryModal({
             >
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 mb-0.5">
-                  <span className="font-semibold text-[13px]">{p.name}</span>
+                  <span className="font-semibold text-[13px]">{personaDisplayName(p.name, p.slug)}</span>
                   <span className={CHIP}>{p.family}</span>
                   <span className="text-[11px] text-faint">
                     {t("gallery.version_publisher", { version: p.version, publisher: p.publisher })}
                   </span>
                 </div>
-                <div className="text-[13px] text-muted mb-1.5">{p.tagline}</div>
+                <div className="text-[13px] text-muted mb-1.5">
+                  {personaTagline({ id: p.slug, tagline: p.tagline })}
+                </div>
                 {p.recommended_connectors.length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
                     {p.recommended_connectors.map((c) => (
@@ -277,10 +285,12 @@ export function GalleryModal({
           <div className="flex items-start gap-4">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 mb-1">
-                <span className="font-semibold text-[16px]">{card.name}</span>
+                <span className="font-semibold text-[16px]">{personaDisplayName(card.name, card.slug)}</span>
                 <span className={CHIP}>{card.family}</span>
               </div>
-              <div className="text-[13px] text-muted">{card.tagline}</div>
+              <div className="text-[13px] text-muted">
+                {personaTagline({ id: card.slug, tagline: card.tagline })}
+              </div>
               <div className="text-[12px] text-faint mt-1">
                 {t("gallery.detail_meta", { version: card.version, publisher: card.publisher, risk: card.risk_summary })}
               </div>

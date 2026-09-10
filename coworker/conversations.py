@@ -70,7 +70,9 @@ def title_from(messages: list[dict]) -> str:
             text = content_to_text(m.get("content"), image_placeholder="").strip()
             if text:
                 return text.splitlines()[0][:60]
-    return "New session"
+    # No user text yet → the session is unnamed. Returning "" (not English copy) keeps the
+    # persisted title language-neutral; the renderer names it (ADR 0002).
+    return ""
 
 
 class ConversationStore:
