@@ -1,13 +1,17 @@
 // ADR 0002 — zh 值合规豁免词表（G3 守卫共用）。
 //
 // zh 目录的值允许与 en 相同（或含这些拉丁词），仅当其中"实义英文"全部来自：
-//   1. 品牌 / 产品名（OpenWorker、Slack…）
+//   1. 品牌 / 产品名（仪象台 / Orrery、Slack…）
 //   2. 计量单位（tokens、KB…）
 //   3. 格式 / 协议 / 平台名（JSON、oauth、macOS…）
 //   4. 语言自名（English）
 // 或整条值只是插值模板（{{…}} 之外无实义英文）。
 // 新增词条 = 人工确认该 token 确属上述类别（漏译会因此被静默放过，谨慎添加）。
 export const BRAND_WORDS = [
+  "Orrery",
+  // 保留原因：产品品牌已改为「仪象台 / Orrery」，但仍有若干条目在讲上游服务与磁盘
+  // 事实对象（OpenWorker Cloud / @OpenWorker 机器人 / ~/OpenWorker 路径），一律不改。
+  // 详见 docs/brand/branding-migration.md。
   "OpenWorker",
   "coworker",
   "Slack",

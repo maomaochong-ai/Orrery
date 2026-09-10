@@ -1,4 +1,4 @@
-//! OpenWorker desktop shell.
+//! Orrery desktop shell.
 //!
 //! Tauri is a thin native window over the existing React SPA. It:
 //!   1. picks a free localhost port and starts the Python `openworker-server` as a managed
@@ -438,7 +438,11 @@ fn set_language(app: tauri::AppHandle, lang: String) -> Result<(), String> {
     // renderer can never persist an invalid code.
     let lang = shell_i18n::normalize(&lang);
     write_lang_pref(lang);
-    // The tray is native copy: rebuild it in the new language right away.
+    // Native copy is owned by the shell: the tray label and the product name in the window
+    // title (仪象台 / Orrery — docs/adr/0003) must both follow the new language right away.
+    if let Some(win) = app.get_webview_window("main") {
+        let _ = win.set_title(shell_i18n::label(lang, shell_i18n::CopyKey::ProductName));
+    }
     set_tray_language(&app, lang).map_err(|e| e.to_string())
 }
 
@@ -905,9 +909,13 @@ pub fn run() {
 
             // 2. Build the window, injecting the sidecar endpoints before the SPA loads.
             //    Overlay title bar (macOS): traffic lights float over the edge-to-edge UI.
+            // The product name is localized (仪象台 / Orrery — docs/adr/0003), so the window
+            // title comes from the same shell table the tray reads.
+            let shell_lang =
+                read_lang_pref().unwrap_or_else(|| shell_i18n::DEFAULT_LANG.to_string());
             let mut builder =
                 WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
-                    .title("OpenWorker")
+                    .title(shell_i18n::label(&shell_lang, shell_i18n::CopyKey::ProductName))
                     .inner_size(1360.0, 900.0)
                     .min_inner_size(980.0, 640.0)
                     // Let the WEBVIEW receive OS file drags: Tauri's own drag-drop handler
@@ -940,9 +948,9 @@ pub fn run() {
 
             // 3. System tray: Open / Settings / Quit — native copy in the shell language.
             //    Product default is zh (docs/adr/0001); the tray must match the language the
-            //    renderer will show before the window even exists, so it reads desktop.json
-            //    directly instead of waiting on the SPA.
-            let tray_lang = read_lang_pref().unwrap_or_else(|| shell_i18n::DEFAULT_LANG.to_string());
+            //    renderer will show before the window even exists, so both the window title
+            //    and the tray read desktop.json directly instead of waiting on the SPA.
+            let tray_lang = shell_lang.clone();
             let menu = tray_menu(app, &tray_lang)?;
 
             // A monochrome template icon (black + alpha, raw RGBA 44×44) so the menu bar tints
@@ -950,7 +958,7 @@ pub fn run() {
             let tray_icon = tauri::image::Image::new(include_bytes!("../icons/tray.rgba"), 44, 44);
             // Stable tray id (`with_id`) so `set_language` can rebuild this menu at runtime.
             TrayIconBuilder::with_id("main-tray")
-                .tooltip("OpenWorker")
+                .tooltip(shell_i18n::label(&tray_lang, shell_i18n::CopyKey::ProductName))
                 .icon(tray_icon)
                 .icon_as_template(true)
                 .menu(&menu)
@@ -972,7 +980,7 @@ pub fn run() {
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("error while building the OpenWorker desktop app")
+        .expect("error while building the Orrery desktop app")
         .run(|app, event| {
             // Also on Exit: belt-and-suspenders in case a quit path reaches teardown without
             // a preceding ExitRequested (observed with macOS Cmd+Q under the tray setup).

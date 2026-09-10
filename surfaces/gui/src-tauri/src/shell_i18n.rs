@@ -2,7 +2,9 @@
 //!
 //! The renderer (SPA) uses i18next with full en/zh catalogs; the shell only owns a handful of
 //! native strings, so a tiny static table beats porting a framework. The product default is zh
-//! (see docs/adr/0001); the product name "OpenWorker" is a brand and is never translated.
+//! (see docs/adr/0001). The product is branded 仪象台 in Chinese and Orrery in English — two
+//! official names, not a translation of one another (see docs/adr/0003) — so the brand resolves
+//! through [`CopyKey::ProductName`] and is never machine-translated.
 //!
 //! `LANGS` must stay in sync with `SUPPORTED_LANGS` in `surfaces/gui/src/i18n.ts`, and the
 //! persisted `desktop.json` `lang` field is normalized through [`normalize`].
@@ -33,6 +35,9 @@ pub fn normalize(lang: &str) -> &'static str {
 /// Native copy keys owned by the shell.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum CopyKey {
+    /// The product's own name. Localized by design: two official names (仪象台 / Orrery),
+    /// never a machine translation of one another. See docs/adr/0003.
+    ProductName,
     /// Tray menu: reopen the main window.
     TrayOpen,
     /// Tray menu: open settings.
@@ -41,15 +46,16 @@ pub enum CopyKey {
     TrayQuit,
 }
 
-
-/// Human-readable copy for a language. The product name ("OpenWorker") is a brand and stays
-/// untranslated inside the labels.
+/// Human-readable copy for a language. Brand names are never machine-translated: the product
+/// name has one official spelling per language (see [`CopyKey::ProductName`]).
 pub fn label(lang: &str, key: CopyKey) -> &'static str {
     match (lang, key) {
-        ("en", CopyKey::TrayOpen) => "Open OpenWorker",
+        ("en", CopyKey::ProductName) => "Orrery",
+        (_, CopyKey::ProductName) => "仪象台",
+        ("en", CopyKey::TrayOpen) => "Open Orrery",
         ("en", CopyKey::TraySettings) => "Settings",
         ("en", CopyKey::TrayQuit) => "Quit",
-        (_, CopyKey::TrayOpen) => "打开 OpenWorker",
+        (_, CopyKey::TrayOpen) => "打开仪象台",
         (_, CopyKey::TraySettings) => "设置",
         (_, CopyKey::TrayQuit) => "退出",
     }
@@ -77,7 +83,12 @@ mod tests {
     /// en and zh must cover the exact same copy keys — never let one language drift.
     #[test]
     fn zh_and_en_cover_the_same_copy_keys() {
-        for key in [CopyKey::TrayOpen, CopyKey::TraySettings, CopyKey::TrayQuit] {
+        for key in [
+            CopyKey::ProductName,
+            CopyKey::TrayOpen,
+            CopyKey::TraySettings,
+            CopyKey::TrayQuit,
+        ] {
             let en = label("en", key);
             let zh = label("zh", key);
             assert!(!en.is_empty(), "missing en copy for {key:?}");
@@ -86,8 +97,10 @@ mod tests {
     }
 
     #[test]
-    fn zh_labels_are_chinese_and_untranslated_brand_is_kept() {
-        assert!(label("zh", CopyKey::TrayOpen).contains("OpenWorker"));
+    fn brand_has_one_official_name_per_language() {
+        assert_eq!(label("zh", CopyKey::ProductName), "仪象台");
+        assert_eq!(label("en", CopyKey::ProductName), "Orrery");
+        assert!(label("zh", CopyKey::TrayOpen).contains("仪象台"));
         assert!(label("zh", CopyKey::TraySettings).contains("设置"));
     }
 }

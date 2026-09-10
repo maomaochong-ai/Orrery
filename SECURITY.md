@@ -1,11 +1,11 @@
 # Security Policy
 
-OpenWorker is a security-positioned project; we hold ourselves to the standard we
+Orrery（仪象台）is a security-positioned project; we hold ourselves to the standard we
 pitch. If you find a vulnerability, we want to hear about it.
 
 ## Reporting a vulnerability
 
-Email **security@openworker.com** with:
+Email **security@example.com** with:  <!-- 待替换：请填入你自己的安全联系邮箱 -->
 
 - a description of the issue and its impact,
 - reproduction steps or a proof of concept,
