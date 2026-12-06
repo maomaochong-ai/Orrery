@@ -16,3 +16,39 @@ LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE A
 IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
 WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+---
+
+## Third-party components
+
+This repository as a whole is MIT (above). One bundled asset is not, and its own licence governs
+that asset alone. The licence text is not duplicated here; it is the canonical Apache-2.0 at the
+URL below, which is what this notice points readers to.
+
+| Asset | Licence | Licence text |
+|---|---|---|
+| The product mark — `material-symbols:orbit-rounded` (Google Material Symbols), carried into `docs/assets/brand/*.svg`, `surfaces/gui/src/brand/mark.ts` and the packaged icons | Apache License 2.0 | https://www.apache.org/licenses/LICENSE-2.0 |
+
+### Provenance of the mark
+
+| | |
+|---|---|
+| Source set | Material Symbols (`@material-symbols/svg-400`, rounded style) |
+| Icon name | `orbit-rounded` |
+| Iconify id | `material-symbols:orbit-rounded` |
+| Upstream | https://github.com/google/material-design-icons |
+
+Used verbatim — not redrawn, not resampled — on the 24-unit grid both the icon set and this
+repository draw on. What this repository adds is context, not geometry: the glyph is placed on the
+blue tile, rendered as a macOS menu-bar template, and drawn in-app. That is the modification
+Apache-2.0 asks to be disclosed, and the notice travels in code as `MARK_SOURCE` / `MARK_LICENSE`
+in `surfaces/gui/src/brand/mark.ts` so it cannot be lost by editing that one file.
+
+Every asset that carries the mark is generated, never hand-edited:
+
+```bash
+python3 scripts/gen_brand_assets.py               # the three SVGs under docs/assets/brand/
+python3 scripts/gen_brand_assets.py --png 1024    # app-icon master for `npx tauri icon`
+python3 scripts/gen_brand_assets.py --tray-rgba   # the 44x44 template lib.rs embeds
+python3 scripts/gen_brand_assets.py --verify       # compare assets against mark.ts
+```

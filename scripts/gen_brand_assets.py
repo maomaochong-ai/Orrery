@@ -42,7 +42,7 @@ SHIPPED_ICONS = (
 
 # Pillow is only needed for the raster modes; the SVG mode and the mark.ts checks are pure text.
 try:
-    from PIL import Image, ImageDraw  # noqa: PLC0415
+    from PIL import Image, ImageChops, ImageDraw  # noqa: PLC0415
 
     HAVE_PIL = True
 except ImportError:  # pragma: no cover - depends on the environment
@@ -75,56 +75,50 @@ class Mark:
         self.path = "".join(re.findall(r'"([^"]*)"', block.group(1)))
 
         self.viewbox = self._string(source, "MARK_VIEWBOX")
-        self.outer = self._number(source, "MARK_OUTER_RADIUS")
-        self.ratio = self._number(source, "MARK_INNER_RATIO")
-
+        self.subpaths = int(self._number(source, "MARK_SUBPATHS"))
         self.tile = self._object(source, "APP_TILE")
         self.tray = self._object(source, "TRAY_TILE")
-        self.centre = 12.0
 
-        self.bow = self._number(source, "MARK_EDGE_BOW")
+        # The viewBox is the grid the path is drawn on; every number below is in those units.
+        vb = self.viewbox.split()
+        if len(vb) != 4:
+            raise SystemExit(f"MARK_VIEWBOX: expected 4 numbers, got {self.viewbox!r}")
+        self.box = (float(vb[2]), float(vb[3]))
 
-        # The path is a move followed by twelve quadratics (see `brand/mark.ts`). Parsing it into
-        # segments rather than scraping coordinate pairs is what lets the rasters follow the curves:
-        # a pair-scrape treats every control handle as a vertex and draws a 24-gon, which still looks
-        # like a star, so that mistake survives a visual check.
-        self.segments = self._segments(self.path)
-        # Segments are (command, end, control) triples — index 1 is the endpoint, index 2 the
-        # handle. Reading the handle here would measure the shape at radii it never reaches.
-        self.vertices = [end for kind, end, _ in self.segments if kind == "M"] + [
-            end for kind, end, _ in self.segments if kind == "Q"
-        ]
-        # The closing curve lands back on the first vertex — one vertex, not two. Without this
-        # the twelve-vertex star reads as thirteen and the guard below rejects a correct path.
-        if len(self.vertices) > 1 and all(
-            abs(a - b) < 0.005 for a, b in zip(self.vertices[0], self.vertices[-1])
+        # One flattened polygon per subpath. Curve handles are sampled rather than treated as
+        # vertices: scraping every coordinate pair would draw a 24-gon wherever the glyph has a
+        # curve, which still looks like a shape, so that mistake survives a visual check.
+        self.polygons = self._flatten(self.path)
+        if len(self.polygons) != self.subpaths:
+            raise SystemExit(
+                f"MARK_PATH holds {len(self.polygons)} subpaths but MARK_SUBPATHS is {self.subpaths}"
+            )
+
+        xs = [x for poly in self.polygons for x, _ in poly]
+        ys = [y for poly in self.polygons for _, y in poly]
+        self.bbox = (min(xs), min(ys), max(xs), max(ys))
+        width, height = self.bbox[2] - self.bbox[0], self.bbox[3] - self.bbox[1]
+        # Half the larger side, in grid units — the single number the rasters size against.
+        self.half_extent = max(width, height) / 2
+        self.centre = ((self.bbox[0] + self.bbox[2]) / 2, (self.bbox[1] + self.bbox[3]) / 2)
+
+        # The glyph has to fit the box it is drawn on, with room for the curves to breathe, or
+        # the tray and app icon clip it at some size nobody looked at.
+        margin = 0.4
+        if (
+            self.bbox[0] < margin
+            or self.bbox[1] < margin
+            or self.bbox[2] > self.box[0] - margin
+            or self.bbox[3] > self.box[1] - margin
         ):
-            self.vertices.pop()
-        if len(self.vertices) != 12:
-            raise SystemExit(f"MARK_PATH: expected 12 vertices, parsed {len(self.vertices)}")
-        if sum(1 for s in self.segments if s[0] == "Q") != 12:
-            raise SystemExit("MARK_PATH: expected 12 quadratic segments")
-
-        # The path's radii have to agree with the constants, or the asset is a third opinion.
-        radii = [math.hypot(x - self.centre, y - self.centre) for x, y in self.vertices]
-        if abs(max(radii) - self.outer) > 0.02:
             raise SystemExit(
-                f"MARK_PATH reaches {max(radii):.3f} but MARK_OUTER_RADIUS is {self.outer}"
+                f"MARK_PATH's bounding box {self.bbox} does not fit {self.viewbox} with a {margin} margin"
             )
-        measured = min(radii) / max(radii)
-        if abs(measured - self.ratio) > 0.005:
+        # And it has to be centred on that box, since every consumer scales it about the box
+        # centre: an off-centre glyph would sit visibly low in the Dock.
+        if abs(self.centre[0] - self.box[0] / 2) > 1.0 or abs(self.centre[1] - self.box[1] / 2) > 1.0:
             raise SystemExit(
-                f"MARK_PATH gives an inner/outer ratio of {measured:.4f} "
-                f"but MARK_INNER_RATIO is {self.ratio}"
-            )
-
-        # And the curves have to agree with MARK_EDGE_BOW, or that constant becomes a comment that no
-        # longer describes the artwork — exactly the drift `--verify` exists to catch.
-        bulges = [self._bulge(control, start, end) for control, start, end in self._arcs()]
-        if max(bulges) - min(bulges) > 0.02 or abs(sum(bulges) / len(bulges) - self.bow) > 0.01:
-            raise SystemExit(
-                f"MARK_PATH bows {min(bulges):.4f}-{max(bulges):.4f} at mid-edge "
-                f"but MARK_EDGE_BOW is {self.bow}"
+                f"MARK_PATH is centred on {self.centre}, not on the {self.viewbox} centre"
             )
 
     @staticmethod
@@ -152,67 +146,169 @@ class Mark:
         return out
 
     @staticmethod
-    def _segments(path: str) -> list[tuple[str, tuple[float, float], tuple[float, float] | None]]:
-        """The path as `(command, end, control)` triples — `control` is None for the move."""
-        out: list[tuple[str, tuple[float, float], tuple[float, float] | None]] = []
-        for cmd, args in re.findall(r"([MQZ])([^MQZ]*)", path):
-            nums = [float(n) for n in re.findall(r"-?[\d.]+", args)]
-            if cmd == "M":
-                out.append(("M", (nums[0], nums[1]), None))
-            elif cmd == "Q":
-                for i in range(0, len(nums), 4):
-                    out.append(("Q", (nums[i + 2], nums[i + 3]), (nums[i], nums[i + 1])))
-        return out
+    def _flatten(path: str) -> list[list[tuple[float, float]]]:
+        """
+        The path as one closed polygon per subpath, curves sampled at CURVE_STEPS.
 
-    def _arcs(self):
-        """Each quadratic as `(control, start, end)`, start being the previous segment's end."""
-        out = []
-        cursor = None
-        for kind, end, control in self.segments:
-            if kind == "M":
-                cursor = end
+        Supports the absolute and relative forms of M, L, H, V, C, S, Q, T and Z — the subset
+        the mark uses, plus the neighbouring commands a replaced glyph is likely to bring. An
+        unsupported command (arcs) raises instead of silently drawing the wrong shape.
+        """
+        numbers = re.compile(r"-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
+        tokens = re.findall(r"[A-Za-z]|-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?", path)
+        polys: list[list[tuple[float, float]]] = []
+        current: list[tuple[float, float]] = []
+        cursor = (0.0, 0.0)
+        subpath_start = (0.0, 0.0)
+        last_control: tuple[float, float] | None = None
+        last_cmd = ""
+        i = 0
+
+        def take(n: int) -> list[float]:
+            nonlocal i
+            if i + n > len(tokens):
+                raise SystemExit(f"MARK_PATH: ran out of arguments for {tokens[i - 1]!r}")
+            out = [float(t) for t in tokens[i : i + n]]
+            i += n
+            return out
+
+        def curve(p0, c1, c2, p1) -> None:
+            for step in range(1, CURVE_STEPS + 1):
+                u = step / CURVE_STEPS
+                v = 1 - u
+                current.append(
+                    (
+                        v**3 * p0[0] + 3 * v * v * u * c1[0] + 3 * v * u * u * c2[0] + u**3 * p1[0],
+                        v**3 * p0[1] + 3 * v * v * u * c1[1] + 3 * v * u * u * c2[1] + u**3 * p1[1],
+                    )
+                )
+
+        while i < len(tokens):
+            token = tokens[i]
+            if token.isalpha():
+                cmd = token
+                i += 1
+            else:
+                # A repeated coordinate set repeats the previous command.
+                cmd = last_cmd
+                if not cmd:
+                    raise SystemExit("MARK_PATH: numbers before any command")
+
+            rel = cmd.islower()
+            op = cmd.upper()
+
+            if op == "M":
+                x, y = take(2)
+                point = (cursor[0] + x, cursor[1] + y) if rel else (x, y)
+                if current:
+                    polys.append(current)
+                current = [point]
+                cursor = subpath_start = point
+                last_control = None
+                last_cmd = "L" if not rel else "l"
                 continue
-            out.append((control, cursor, end))
-            cursor = end
-        return out
 
-    def _bulge(self, control, start, end) -> float:
-        """How far the curve's midpoint sits beyond the straight chord, in grid units."""
-        mid_chord = ((start[0] + end[0]) / 2, (start[1] + end[1]) / 2)
-        ctrl_at = ((start[0] + 2 * control[0] + end[0]) / 4, (start[1] + 2 * control[1] + end[1]) / 4)
-        vx, vy = mid_chord[0] - self.centre, mid_chord[1] - self.centre
-        length = math.hypot(vx, vy) or 1
-        return (ctrl_at[0] - mid_chord[0]) * vx / length + (ctrl_at[1] - mid_chord[1]) * vy / length
+            if op == "Z":
+                if current and current[0] != current[-1]:
+                    current.append(current[0])
+                polys.append(current)
+                current = []
+                cursor = subpath_start
+                last_control = None
+                last_cmd = cmd
+                continue
+
+            if not current:
+                current = [cursor]
+
+            if op == "L":
+                x, y = take(2)
+                cursor = (cursor[0] + x, cursor[1] + y) if rel else (x, y)
+                current.append(cursor)
+                last_control = None
+            elif op == "H":
+                (x,) = take(1)
+                cursor = (cursor[0] + x if rel else x, cursor[1])
+                current.append(cursor)
+                last_control = None
+            elif op == "V":
+                (y,) = take(1)
+                cursor = (cursor[0], cursor[1] + y if rel else y)
+                current.append(cursor)
+                last_control = None
+            elif op == "C":
+                x1, y1, x2, y2, x, y = take(6)
+                if rel:
+                    c1 = (cursor[0] + x1, cursor[1] + y1)
+                    c2 = (cursor[0] + x2, cursor[1] + y2)
+                    end = (cursor[0] + x, cursor[1] + y)
+                else:
+                    c1, c2, end = (x1, y1), (x2, y2), (x, y)
+                curve(cursor, c1, c2, end)
+                cursor, last_control = end, c2
+            elif op == "S":
+                x2, y2, x, y = take(4)
+                c2 = (cursor[0] + x2, cursor[1] + y2) if rel else (x2, y2)
+                end = (cursor[0] + x, cursor[1] + y) if rel else (x, y)
+                if last_control is not None and last_cmd.upper() in ("C", "S"):
+                    c1 = (2 * cursor[0] - last_control[0], 2 * cursor[1] - last_control[1])
+                else:
+                    c1 = cursor
+                curve(cursor, c1, c2, end)
+                cursor, last_control = end, c2
+            elif op == "Q":
+                x1, y1, x, y = take(4)
+                if rel:
+                    c1 = (cursor[0] + x1, cursor[1] + y1)
+                    end = (cursor[0] + x, cursor[1] + y)
+                else:
+                    c1, end = (x1, y1), (x, y)
+                for step in range(1, CURVE_STEPS + 1):
+                    u = step / CURVE_STEPS
+                    v = 1 - u
+                    current.append(
+                        (
+                            v * v * cursor[0] + 2 * v * u * c1[0] + u * u * end[0],
+                            v * v * cursor[1] + 2 * v * u * c1[1] + u * u * end[1],
+                        )
+                    )
+                cursor, last_control = end, c1
+            elif op == "T":
+                x, y = take(2)
+                end = (cursor[0] + x, cursor[1] + y) if rel else (x, y)
+                if last_control is not None and last_cmd.upper() in ("Q", "T"):
+                    c1 = (2 * cursor[0] - last_control[0], 2 * cursor[1] - last_control[1])
+                else:
+                    c1 = cursor
+                for step in range(1, CURVE_STEPS + 1):
+                    u = step / CURVE_STEPS
+                    v = 1 - u
+                    current.append(
+                        (
+                            v * v * cursor[0] + 2 * v * u * c1[0] + u * u * end[0],
+                            v * v * cursor[1] + 2 * v * u * c1[1] + u * u * end[1],
+                        )
+                    )
+                cursor, last_control = end, c1
+            else:
+                raise SystemExit(f"MARK_PATH: unsupported command {cmd!r} — extend _flatten first")
+
+            last_cmd = cmd
+
+        if current:
+            polys.append(current)
+        return polys
 
     @property
     def centre_grid(self) -> tuple[float, float]:
-        return (self.centre, self.centre)
+        return self.centre
 
-    def outline(self, scale: float, cx: float, cy: float) -> list[tuple[float, float]]:
-        """
-        The mark about (cx, cy) with tip radius `scale`, as a closed polygon of curve samples.
-
-        The path is scaled uniformly — the curves are defined by their vertices and control handles,
-        so scaling the handles along with everything else is what keeps the bow proportional at every
-        size instead of flattening out as the mark shrinks.
-        """
-        k = scale / self.outer
-
-        def place(p):
-            return (cx + (p[0] - self.centre) * k, cy + (p[1] - self.centre) * k)
-
-        out: list[tuple[float, float]] = []
-        for control, start, end in self._arcs():
-            p, c, q = place(start), place(control), place(end)
-            for step in range(CURVE_STEPS):
-                u = step / CURVE_STEPS
-                out.append(
-                    (
-                        (1 - u) ** 2 * p[0] + 2 * (1 - u) * u * c[0] + u * u * q[0],
-                        (1 - u) ** 2 * p[1] + 2 * (1 - u) * u * c[1] + u * u * q[1],
-                    )
-                )
-        return out
+    def outline(self, px_per_unit: float, cx: float, cy: float) -> list[list[tuple[float, float]]]:
+        """The mark about (cx, cy), one polygon per subpath, at `px_per_unit` pixels per unit."""
+        return [
+            [(cx + (x - self.centre[0]) * px_per_unit, cy + (y - self.centre[1]) * px_per_unit) for x, y in poly]
+            for poly in self.polygons
+        ]
 
 
 # ── SVG assets ──────────────────────────────────────────────────────────────────────────
@@ -220,10 +316,14 @@ class Mark:
 MARK_SVG = """\
 <!-- The Orrery mark, generated from surfaces/gui/src/brand/mark.ts — do not hand-edit.
      One shape, every surface: this file, the in-app component, the app icon and the tray icon.
-     Regenerate with `python3 scripts/gen_brand_assets.py`. -->
+     Regenerate with `python3 scripts/gen_brand_assets.py`.
+
+     Filled with the brand accent rather than `currentColor`: this file is read as an `<img>` in
+     the README, where `currentColor` resolves to black and disappears on GitHub's dark theme.
+     The in-app mark keeps `currentColor` (components/AppMark.tsx) so it follows the UI theme. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="{viewbox}" width="24" height="24" fill="none">
   <title>Orrery</title>
-  <path d="{path}" fill="currentColor"/>
+  <path d="{path}" fill="#2563eb"/>
 </svg>
 """
 
@@ -234,11 +334,11 @@ APP_ICON_SVG = """\
      artwork; check with `python3 scripts/gen_brand_assets.py --verify`.
 
      To rebuild the packaged icon set: `--png 1024`, then `npx tauri icon` on the result. -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {canvas} {canvas}" width="{canvas}" height="{canvas}" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {canvas:g} {canvas:g}" width="{canvas:g}" height="{canvas:g}" fill="none">
   <title>Orrery</title>
   <rect x="{origin:g}" y="{origin:g}" width="{size:g}" height="{size:g}" rx="{radius:g}" fill="{color}"/>
   <path d="{path}" fill="#ffffff"
-        transform="translate({mid:g} {mid:g}) scale({scale}) translate({neg_centre:g} {neg_centre:g})"/>
+        transform="translate({mid:g} {mid:g}) scale({scale}) translate({ncx:g} {ncy:g})"/>
 </svg>
 """
 
@@ -247,10 +347,10 @@ TRAY_ICON_SVG = """\
      hand-edit. The bare mark with no tile, because macOS renders the menu-bar icon as a
      template image (alpha only, tinted by the OS). `--tray-rgba` rasterises this shape into
      the raw 44x44 RGBA buffer that `src-tauri/src/lib.rs` embeds. -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {canvas} {canvas}" width="{canvas}" height="{canvas}" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {canvas:g} {canvas:g}" width="{canvas:g}" height="{canvas:g}" fill="none">
   <title>Orrery</title>
   <path d="{path}" fill="currentColor"
-        transform="translate({mid:g} {mid:g}) scale({scale}) translate({neg_centre:g} {neg_centre:g})"/>
+        transform="translate({mid:g} {mid:g}) scale({scale}) translate({ncx:g} {ncy:g})"/>
 </svg>
 """
 
@@ -264,7 +364,8 @@ def write_svgs(mark: Mark) -> None:
             "canvas": canvas,
             "mid": canvas / 2,
             "scale": scale,
-            "neg_centre": -mark.centre,
+            "ncx": -mark.centre[0],
+            "ncy": -mark.centre[1],
         }
 
     (BRAND_DIR / "mark.svg").write_text(
@@ -284,9 +385,11 @@ def write_svgs(mark: Mark) -> None:
     (BRAND_DIR / "tray-icon.svg").write_text(
         TRAY_ICON_SVG.format(
             path=mark.path,
-            # The tray SVG is drawn at its own canvas size, so the scale is just the fill
-            # fraction expressed as an outer radius.
-            **transform(mark.tray["canvas"], mark.tray["canvas"] * mark.tray["fill"] / mark.outer),
+            # The tray SVG is drawn at its own canvas size, so the scale is the fill fraction
+            # expressed against the glyph's own half-extent.
+            **transform(
+                mark.tray["canvas"], mark.tray["canvas"] * mark.tray["fill"] / mark.half_extent
+            ),
         ),
         encoding="utf8",
     )
@@ -298,21 +401,26 @@ def write_svgs(mark: Mark) -> None:
 # ── raster ──────────────────────────────────────────────────────────────────────────────
 
 
-def render_svg_like(mark: Mark, canvas: int, outer: float, cx: float, cy: float):
+def render_mark(mark: Mark, canvas: int, px_per_unit: float, cx: float, cy: float):
     """
-    The mark alone, `canvas` px square, as a mask: outer radius `outer` px about (cx, cy).
+    The mark alone, `canvas` px square, as a mask at `px_per_unit` pixels per grid unit.
 
-    Returned as an 8-bit image, which is what the shipped rasters are read back as — so a
-    generated shape and a shipped shape can be compared without either being privileged.
+    Subpaths are filled separately and unioned rather than concatenated into one polygon: the
+    glyph's bodies and orbit ring are disjoint, and a single polygon would draw a connecting
+    sliver wherever two subpaths happen to share an edge. Returned as an 8-bit image, which is
+    what the shipped rasters are read back as — so a generated shape and a shipped shape can be
+    compared without either being privileged.
     """
     if not HAVE_PIL:
         raise SystemExit("Pillow is required for the raster modes (pip install pillow)")
 
     big = Image.new("L", (canvas * SUPERSAMPLE, canvas * SUPERSAMPLE), 0)
-    ImageDraw.Draw(big).polygon(
-        [(x * SUPERSAMPLE, y * SUPERSAMPLE) for x, y in mark.outline(outer, cx, cy)],
-        fill=255,
-    )
+    for polygon in mark.outline(px_per_unit * SUPERSAMPLE, cx * SUPERSAMPLE, cy * SUPERSAMPLE):
+        layer = Image.new("L", big.size, 0)
+        ImageDraw.Draw(layer).polygon(polygon, fill=255)
+        # Union, not XOR: the glyph's subpaths are solid and disjoint, and a hole would have to
+        # be modelled explicitly rather than inferred from overlap.
+        big = ImageChops.lighter(big, layer)
     return big.resize((canvas, canvas), Image.LANCZOS)
 
 
@@ -332,11 +440,8 @@ def render_app_icon(mark: Mark, canvas: int = 512):
         [inset, inset, inset + side, inset + side], radius=mark.tile["radius"] * k, fill=rgb + (255,)
     )
 
-    # The mark is sized as a fraction of the *tile*, not of the canvas.
-    # markScale is px per *grid unit*, so the outer radius is that times MARK_OUTER_RADIUS.
-    mask = render_svg_like(
-        mark, canvas, mark.outer * mark.tile["markScale"] * k, canvas / 2, canvas / 2
-    )
+    # markScale is px per *grid unit*, so the glyph's size follows it directly.
+    mask = render_mark(mark, canvas, mark.tile["markScale"] * k, canvas / 2, canvas / 2)
     image.paste((255, 255, 255, 255), mask=mask)
     return image
 
@@ -349,7 +454,8 @@ def tray_alpha(mark: Mark) -> tuple[int, bytes]:
     star's coverage in A — 44×44×4 raw bytes, which is the format `lib.rs` embeds.
     """
     canvas = int(mark.tray["canvas"])
-    mask = render_svg_like(mark, canvas, canvas * mark.tray["fill"], canvas / 2, canvas / 2)
+    px_per_unit = canvas * mark.tray["fill"] / mark.half_extent
+    mask = render_mark(mark, canvas, px_per_unit, canvas / 2, canvas / 2)
     alpha = mask.tobytes()
     # Normalise: a template is either fully transparent or fully opaque, never tinted.
     return canvas, bytes(255 if value >= 128 else 0 for value in alpha)

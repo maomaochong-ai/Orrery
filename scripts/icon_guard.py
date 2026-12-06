@@ -367,8 +367,8 @@ def g10_7_brand_marks() -> list[str]:
 # ── G10.8 — the shipped binary icon family still carries the mark ───────────────────────
 #
 # The Tauri icon family (`.icns`, `.ico`, fifteen PNGs and the tray template) is the one place
-# the mark leaves TypeScript and becomes bytes that nothing type-checks. It was produced by
-# hand, so the failure mode is an app icon that quietly stops matching brand/mark.ts — and
+# the mark leaves TypeScript and becomes bytes that nothing type-checks. The failure mode is an
+# app icon that quietly stops matching brand/mark.ts — and
 # nobody notices, because nobody diffs a `.png`. The rule is therefore a *measurement* of the
 # geometry, not a hash of the bytes: a hash would pin the file, not the design, and would fail
 # on the next harmless re-export.
@@ -376,13 +376,34 @@ ICONS = GUI / "src-tauri" / "icons"
 # `color:` in brand/mark.ts. The tile is painted in it, so a rebrand that updates the source
 # but not the binaries surfaces here as a colour mismatch.
 MARK_TILE = (37, 99, 235)
-# The mark's bounding box is 2/sqrt(3) wide-to-tall: tips sit at 0/60/.../300 degrees, so the
-# half-height-to-half-width ratio is sqrt(3)/2 — the same quantity brand/mark.test.ts pins.
-MARK_ASPECT = 2 / math.sqrt(3)
-# Antialiased edges are included in the star mask, so the fill fraction runs a little above
-# the true area. Measured band across the shipped family is 0.065-0.086; widen only with
-# evidence from the files themselves.
-MARK_FILL = (0.055, 0.095)
+# The mark's bounding box aspect, read out of `brand/mark.ts` through the same parser the asset
+# generator uses. Hard-coding it here is how the guard and the artwork drift apart: the shape was
+# replaced once (ADR 0006) and every constant describing it had to be re-derived.
+def _load_asset_generator():
+    """Load `gen_brand_assets.py` by path — it lives beside this script, not on sys.path.
+
+    `importlib` rather than a plain import: the tests load this file through a module spec with
+    `scripts/` absent from `sys.path`, and a plain import works from the shell while failing
+    there, which is the worst kind of difference between two runs of the same check.
+    """
+    import importlib.util
+
+    path = Path(__file__).resolve().parent / "gen_brand_assets.py"
+    spec = importlib.util.spec_from_file_location("gen_brand_assets", path)
+    if spec is None or spec.loader is None:  # pragma: no cover - defensive
+        raise SystemExit(f"cannot load {path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+_MARK = _load_asset_generator().Mark()
+MARK_ASPECT = (_MARK.bbox[2] - _MARK.bbox[0]) / (_MARK.bbox[3] - _MARK.bbox[1])
+# Antialiased edges are included in the ink mask, so the fill fraction runs a little above the
+# true area. Measured across the regenerated family on 2026-12-06: 0.111 (512px icon.png) to
+# 0.143 (32px, where quantising the curves adds coverage). Widen only with evidence from the
+# files themselves.
+MARK_FILL = (0.105, 0.150)
 ICON_BINARIES = ("icon.icns", "icon.ico", "icon.png")
 # The full generated set, spelled out rather than counted: a count threshold lets a single
 # deleted PNG through (16 files minus one is still over any sane floor), so the family is
@@ -510,21 +531,21 @@ def silhouette(path: Path) -> tuple[int, set[tuple[int, int, int]], int, int]:
 
 
 def mark_metrics(path: Path) -> tuple[int, tuple[int, int, int], int, int, float]:
-    """Return (size, tile colour, bbox width, bbox height, star fill fraction)."""
+    """Return (size, tile colour, bbox width, bbox height, mark ink fraction)."""
     width, height, found = opaque_pixels(path)
     tally: dict[tuple[int, int, int], int] = {}
     for _, _, pixel in found:
         tally[pixel] = tally.get(pixel, 0) + 1
     tile = max(tally.items(), key=lambda kv: kv[1])[0]
-    left, top, right, bottom, star = width, height, -1, -1, 0
+    left, top, right, bottom, ink = width, height, -1, -1, 0
     for x, y, pixel in found:
         if sum(abs(a - b) for a, b in zip(pixel, tile)) > 90:
-            star += 1
+            ink += 1
             left, top = min(left, x), min(top, y)
             right, bottom = max(right, x), max(bottom, y)
-    if star == 0:
+    if ink == 0:
         raise ValueError(f"{path.name}: no mark found on the tile")
-    return width, tile, right - left + 1, bottom - top + 1, star / (width * height)
+    return width, tile, right - left + 1, bottom - top + 1, ink / (width * height)
 
 
 def g10_8_icon_family() -> list[str]:
@@ -545,7 +566,7 @@ def g10_8_icon_family() -> list[str]:
     for png in rasters:
         # The tray icon is a macOS template image: the OS recolours it to match the menu bar, so
         # it is a pure silhouette on transparency rather than a mark on a tile — it has no tile
-        # to contrast against, and the tile/star measurement simply does not apply.
+        # to contrast against, and the tile/mark measurement simply does not apply.
         if png.name == "tray.png":
             try:
                 size, colours, box_w, box_h = silhouette(png)
@@ -576,8 +597,11 @@ def g10_8_icon_family() -> list[str]:
             )
         aspect = box_w / box_h
         # Tolerance shrinks with size because a 30px render quantises the bounding box by a
-        # whole pixel in either direction: ±1px at 30px is already ±7%.
-        tolerance = max(0.03, 3.5 / size)
+        # whole pixel in either direction — the regenerated 30px tile measures 0.875:1 for a
+        # 0.996:1 glyph, so 4.0/size is the floor that admits honest quantisation and still
+        # rejects a different shape (any mark with visibly different proportions lands at
+        # 1.15:1 or 0.85:1, well outside this band even at 512px).
+        tolerance = max(0.03, 4.0 / size)
         if abs(aspect - MARK_ASPECT) > tolerance:
             problems.append(
                 f"{png.name} shows a {aspect:.3f}:1 mark, not the mark's {MARK_ASPECT:.3f}:1 (G10.8)"

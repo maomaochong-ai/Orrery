@@ -1,41 +1,21 @@
-// The Orrery mark — the 6-point star that stands for the product.
+// The Orrery mark — the orbit glyph the product is drawn with, everywhere.
 //
 // This is BRAND, not an interface icon, which is why it lives here and not in
 // `components/Icon.tsx`: interface icons come from the Iconify `solar` set and may be
 // swapped freely, whereas this shape is ours and is the one thing that must stay identical
 // everywhere it appears (titlebar, boot splash, About dialog, app icon, tray icon).
 //
-// THE SHIPPED ICONS ARE THE REFERENCE. The numbers below were measured off them by walking a
-// ray out from the centre to the ink boundary at sub-pixel steps, every degree:
+// PROVENANCE. The shape is `material-symbols:orbit-rounded` from Google's Material Symbols
+// (Apache-2.0), chosen because it is the only permissively-licensed glyph in the published
+// sets that says "orrery" at 16px: bodies on an orbit, not a generic ringed planet. The
+// geometry is copied verbatim — it is NOT redrawn — so the licence notice travels with it;
+// see the third-party section of the repository `LICENSE`. A mark derived from an Apache-2.0 glyph must
+// keep that notice, which is why `MARK_SOURCE` / `MARK_LICENSE` are exported constants and
+// asserted by `brand/mark.test.ts` rather than living in a comment nobody reads.
 //
-//   src-tauri/icons/icon.png    512px Dock/app icon, white ink on a blue tile
-//   src-tauri/icons/tray.rgba    44px macOS menu-bar template: pure alpha, no colour
-//
-//   tips          six, at 0°, 60°, 120°, 180°, 240°, 300° — an outer point on the +x axis,
-//                 not a notch. The app icon measures 126.8px at every tip (±0.4px across the
-//                 six) and 36.6px at every notch, so the orientation is measured, not assumed.
-//                 Independently: the mark's ink is 254px wide and 220px tall, and
-//                 220/254 = 0.866 = √3/2 — which is exactly what six tips at 60° spacing
-//                 with one on the +x axis must measure.
-//   inner/outer   36.6 / 126.8 = 0.289. This is what makes the points read as points: 0.58
-//                 would be a Star of David and 0.9 a hexagon, while this is a slim star.
-//                 Measure it on the 512px source, not the tray — at 44px the reflex vertex
-//                 cannot be resolved and the same shape reads as 0.40.
-//   size          126.8px on the 425px tile = 29.8% of the tile's side
-//
-// The edges are not straight. Measured the same way, each edge bows outward by 11.5px at 512px
-// (9.0% of the tip radius): the arms are fullest at mid-edge and taper back to the vertices. That
-// is what makes the points read as sharpened rather than drawn with a ruler, and it is the one
-// thing the first version of this file got wrong — it shipped straight edges and, for that reason
-// alone, fell short of the raster near every tip.
-//
-// So the shape is twelve vertices joined by twelve quadratic curves, not a polygon. Each curve's
-// midpoint is pushed MARK_EDGE_BOW straight out from its chord, which reproduces the shipped
-// raster at IoU 0.978 — a residual of about one pixel at 512px, or 0.08px at the 16px the menu bar
-// draws it. Straight edges scored 0.836 on the same measurement. It is still unambiguously "six
-// points and six notches": the twelve vertices are exact, only the paths between them curve, and
-// the bounding box still measures √3/2.
-// See `brand/mark.test.ts`.
+// The previous mark was a bespoke six-point star measured off the shipped 512px raster. It was
+// replaced on 2026-12-06 (see `docs/adr/0006-brand-mark-orbit-glyph.md`); the measurement-based
+// guards went with it, because the numbers they pinned described artwork that no longer ships.
 //
 // Consumers, all generated from this one file:
 //   · components/AppMark.tsx            React, in-app (splash, titlebar, About)
@@ -45,54 +25,45 @@
 //   · surfaces/gui/src-tauri/icons/*    the shipped rasters, re-emitted by
 //                                       `scripts/gen_brand_assets.py`
 //
-// `brand/mark.test.ts` asserts the guardable properties (six points, six notches, point
-// symmetry, the 0.29 ratio), and `scripts/gen_brand_assets.py --verify` fails when a
-// shipped asset and this file disagree.
+// `brand/mark.test.ts` asserts the guardable properties (viewBox, subpath count, the
+// bounding box fitting the 24-unit grid with margin, the asset/constant agreement) and
+// `scripts/gen_brand_assets.py --verify` fails when a shipped asset and this file disagree.
 
 /** The 24-unit grid the mark is drawn on, shared with `components/Icon.tsx`. */
 export const MARK_VIEWBOX = "0 0 24 24";
 
 /**
- * Outer radius, in grid units — the mark's furthest extent from the centre.
+ * The mark, as one path with three closed subpaths: two orbiting bodies and the orbit ring.
  *
- * 10.2 of the 24-unit box rather than 12: the padding keeps the mark from touching
- * neighbouring glyphs when it sits in a tight row of interface icons.
- */
-export const MARK_OUTER_RADIUS = 10.2;
-
-/**
- * Notch radius ÷ outer radius, measured off the 512px app icon (see the header).
- *
- * Exported as a named constant because it is the one number that decides whether the shape
- * reads as a star at all, so the test asserts it instead of hard-coding a copy.
- */
-export const MARK_INNER_RATIO = 0.28;
-
-/**
- * How far each edge bows out from the straight chord between its two vertices, in grid units.
- *
- * 11.5px of outward deviation at mid-edge on the 512px raster — 9.0% of the 127.7px tip radius,
- * i.e. 0.9186 here. It is the difference between a star whose points look sharpened and one drawn
- * with a ruler. Set it to 0 and the mark becomes that polygon again: still recognisably a star,
- * but no longer the star in the Dock, which is why the test pins it.
- */
-export const MARK_EDGE_BOW = 0.9186;
-
-/**
- * The 6-point star, as one closed path.
- *
- * Twelve vertices alternating around the centre (12, 12), counter-clockwise from the +x axis: six
- * tips on the radius-10.2 circle, six notches on the radius-2.856 circle, joined by quadratic
- * curves that bow MARK_EDGE_BOW outward. Coordinates are rounded to 2dp — the shape is only ever
- * displayed at 13-1024px, and the 2dp grid keeps it point-symmetric exactly, which absolute
- * floats would not. That symmetry is asserted by the test, not taken on faith.
+ * Copied verbatim from `material-symbols:orbit-rounded`, which draws on the same 24-unit grid
+ * this file uses. The commands are a mix of absolute and relative (`M`, `m`, `q`, `t`, `T`,
+ * `v`); both the TypeScript guard and `scripts/gen_brand_assets.py` parse them, so the path may
+ * not be re-spelled in a form only one of the two understands.
  */
 export const MARK_PATH =
-  "M22.20 12.00 Q20.16 12.92 14.47 13.43 Q16.88 18.61 17.10 20.83 " +
-  "Q15.28 19.53 12.00 14.86 Q8.72 19.53 6.90 20.83 Q7.12 18.61 9.53 13.43 " +
-  "Q3.84 12.92 1.80 12.00 Q3.84 11.08 9.53 10.57 Q7.12 5.39 6.90 3.17 " +
-  "Q8.72 4.47 12.00 9.14 Q15.28 4.47 17.10 3.17 Q16.88 5.39 14.47 10.57 " +
-  "Q20.16 11.08 22.20 12.00 Z";
+  "M6 21.5q-1.45 0-2.475-1.025T2.5 18t1.025-2.475T6 14.5t2.475 1.025T9.5 18q0 .55-.162 1.063" +
+  "t-.488.962v-.675q.75.325 1.55.488T12 20q3.075 0 5.313-2t2.612-4.975q.05-.425.35-.725" +
+  "T21 12t.713.3t.237.725q-.4 3.8-3.225 6.388T12 22q-1.125 0-2.2-.238t-2.075-.712q-.4.225" +
+  "-.837.338T6 21.5m6-6q-1.45 0-2.475-1.025T8.5 12t1.025-2.475T12 8.5t2.475 1.025T15.5 12" +
+  "t-1.025 2.475T12 15.5M12 4Q8.925 4 6.688 6t-2.613 4.975q-.05.425-.35.725T3 12t-.712-.3" +
+  "t-.238-.725q.4-3.8 3.225-6.387T12 2q1.125 0 2.2.238t2.075.712q.4-.225.838-.338T18 2.5" +
+  "q1.45 0 2.475 1.025T21.5 6t-1.025 2.475T18 9.5t-2.475-1.025T14.5 6q0-.55.163-1.062" +
+  "t.487-.963v.675q-.75-.325-1.55-.488T12 4";
+
+/**
+ * How many closed subpaths `MARK_PATH` holds.
+ *
+ * Exported so the guard reads it instead of hard-coding a copy: a path edited down to two
+ * subpaths still renders, it just renders a different logo, and that is the class of drift a
+ * screenshot review misses.
+ */
+export const MARK_SUBPATHS = 3;
+
+/** Where the glyph came from, in the icon set's own `prefix:name` spelling. */
+export const MARK_SOURCE = "material-symbols:orbit-rounded";
+
+/** The licence the glyph ships under. Apache-2.0 requires the notice to travel with it. */
+export const MARK_LICENSE = "Apache-2.0";
 
 /** The mark as a colourless SVG document — the same shape the checked-in asset holds. */
 export const MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${MARK_VIEWBOX}"><path d="${MARK_PATH}" fill="currentColor"/></svg>`;
@@ -101,10 +72,9 @@ export const MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${MARK
  * The app-icon master: the blue rounded tile the mark sits on, measured off
  * `src-tauri/icons/icon.png` and expressed on that raster's own 512 unit canvas.
  *
- * The tile is a 425 unit square inset 43 units from every edge (83.0% of the canvas — a
- * full-bleed tile looks cramped beside macOS's own icons), with a 95 unit corner radius
- * (~22% of the tile). The mark then occupies 29.8% of the tile's side, i.e. an outer radius
- * of 126.8px on the shipped raster.
+ * The tile is unchanged from the previous mark — a 425 unit square inset 43 units from every
+ * edge (83.0% of the canvas — a full-bleed tile looks cramped beside macOS's own icons), with a
+ * 95 unit corner radius (~22% of the tile). Only the glyph on it changed.
  */
 export const APP_TILE = {
   canvas: 512,
@@ -113,7 +83,13 @@ export const APP_TILE = {
   radius: 95,
   /** Tailwind blue-600 — the product accent. */
   color: "#2563eb",
-  /** px per grid unit for the mark drawn on this tile: 126.8 / 10.2. */
+  /**
+   * px per grid unit for the mark drawn on this tile.
+   *
+   * Kept at the previous mark's value (12.431) so the new glyph occupies the same optical
+   * area: the star spanned 20.4 units tip to tip, the orbit glyph spans 19.5, so the eye reads
+   * the same icon size on the Dock rather than a mark that suddenly grew or shrank.
+   */
   markScale: 12.431,
 } as const;
 
@@ -121,12 +97,12 @@ export const APP_TILE = {
  * The tray master — the bare mark, no tile, sized for the menu bar.
  *
  * 44px square, because that is the buffer `src-tauri/src/lib.rs` embeds; the format is raw
- * RGBA and the file is declared a macOS template, so only its alpha ships. The star fills
- * 38.3% of the box (an outer radius of 16.87px) — a menu-bar icon is drawn at 16–22px, so
- * unlike the app icon it scales to fill rather than to sit with padding.
+ * RGBA and the file is declared a macOS template, so only its alpha ships. The mark's bounding
+ * box half-extent fills 38.3% of the box — a menu-bar icon is drawn at 16–22px, so unlike the
+ * app icon it scales to fill rather than to sit with padding.
  */
 export const TRAY_TILE = {
   canvas: 44,
-  /** Outer radius as a fraction of the canvas. */
+  /** Bounding-box half-extent as a fraction of the canvas. */
   fill: 0.383,
 } as const;
