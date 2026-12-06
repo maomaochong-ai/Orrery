@@ -11,7 +11,7 @@ export const BRAND_WORDS = [
   "Orrery",
   // 保留原因：产品品牌已改为「仪象台 / Orrery」，但仍有若干条目在讲上游服务与磁盘
   // 事实对象（OpenWorker Cloud / @OpenWorker 机器人 / ~/OpenWorker 路径），一律不改。
-  // 详见 docs/brand/branding-migration.md。
+  // 见 ADR 0003（品牌迁移记录已随 docs/brand/ 删除）。
   "OpenWorker",
   "coworker",
   "Slack",

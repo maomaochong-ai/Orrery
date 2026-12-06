@@ -4,8 +4,7 @@
 // Why: 42 hand-drawn paths drifted (no reviewable source, no shared name for the same
 // idea, no way to add one without drawing it), while a published set gives us one
 // 24-unit family, uniform stroke weight, `currentColor`, and a name you can grep. See
-// `docs/adr/0005-icon-source-unification.md` and the plan that implemented it:
-// `docs/implementation-plans/icon-source-unification-and-replacement.md`.
+// `docs/adr/0005-icon-source-unification.md` (its implementation plan has since been removed).
 //
 // THREE RULES WHEN EDITING THIS FILE
 //   1. The class strings below MUST stay literal. Tailwind scans source text, so a class

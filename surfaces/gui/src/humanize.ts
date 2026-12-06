@@ -10,7 +10,7 @@
 // resolve copy from a module-level `getFixedT`: the caller's `t` re-renders on a language
 // switch, a module-level one would keep rendering the language captured at import time.
 // Model-authored text (a `run_shell` description, a grep pattern, a file path) stays as-is —
-// it is content, not UI copy (see docs/i18n-language-consistency-audit.md).
+// it is content, not UI copy (see ADR 0002 / the locale hygiene guard).
 
 import type { TFunction } from "i18next";
 import { shortArgs } from "./components/ApprovalCard";
