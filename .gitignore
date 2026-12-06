@@ -13,3 +13,5 @@ dist/
 
 # Scratch evidence from the icon generators (plan §9.1 documents this as ignored)
 .probe/
+# Dev shell state (isolated from ~/.config/coworker)
+.dev-state/
