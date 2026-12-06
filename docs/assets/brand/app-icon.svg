@@ -1,9 +1,11 @@
 <!-- The Orrery app-icon master, generated from surfaces/gui/src/brand/mark.ts — do not
      hand-edit. The tile and the mark's size on it were measured off the shipped raster
      (surfaces/gui/src-tauri/icons/icon.png), so this file and that raster are the same
-     artwork; check with `python3 scripts/gen_brand_assets.py --verify`.
+     artwork; check it with the verify mode of `scripts/gen_brand_assets.py`.
 
-     To rebuild the packaged icon set: `--png 1024`, then `npx tauri icon` on the result. -->
+     To rebuild the packaged icon set: run it in png mode at 1024, then `npx tauri icon` on the
+     result. (Command flags are spelled out in the script's own usage text: an XML comment may not
+     contain a double hyphen, so they cannot be written here.) -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
   <title>Orrery</title>
   <rect x="43.5" y="43.5" width="425" height="425" rx="95" fill="#2563eb"/>

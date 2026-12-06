@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import math
+import xml.etree.ElementTree
 import re
 import sys
 from pathlib import Path
@@ -331,9 +332,11 @@ APP_ICON_SVG = """\
 <!-- The Orrery app-icon master, generated from surfaces/gui/src/brand/mark.ts — do not
      hand-edit. The tile and the mark's size on it were measured off the shipped raster
      (surfaces/gui/src-tauri/icons/icon.png), so this file and that raster are the same
-     artwork; check with `python3 scripts/gen_brand_assets.py --verify`.
+     artwork; check it with the verify mode of `scripts/gen_brand_assets.py`.
 
-     To rebuild the packaged icon set: `--png 1024`, then `npx tauri icon` on the result. -->
+     To rebuild the packaged icon set: run it in png mode at 1024, then `npx tauri icon` on the
+     result. (Command flags are spelled out in the script's own usage text: an XML comment may not
+     contain a double hyphen, so they cannot be written here.) -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {canvas:g} {canvas:g}" width="{canvas:g}" height="{canvas:g}" fill="none">
   <title>Orrery</title>
   <rect x="{origin:g}" y="{origin:g}" width="{size:g}" height="{size:g}" rx="{radius:g}" fill="{color}"/>
@@ -345,8 +348,9 @@ APP_ICON_SVG = """\
 TRAY_ICON_SVG = """\
 <!-- The Orrery tray master, generated from surfaces/gui/src/brand/mark.ts — do not
      hand-edit. The bare mark with no tile, because macOS renders the menu-bar icon as a
-     template image (alpha only, tinted by the OS). `--tray-rgba` rasterises this shape into
-     the raw 44x44 RGBA buffer that `src-tauri/src/lib.rs` embeds. -->
+     template image (alpha only, tinted by the OS). The tray-rgba mode rasterises this shape into
+     the raw 44x44 RGBA buffer that `src-tauri/src/lib.rs` embeds. (Flags live in the script's
+     usage text: an XML comment may not contain a double hyphen.) -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {canvas:g} {canvas:g}" width="{canvas:g}" height="{canvas:g}" fill="none">
   <title>Orrery</title>
   <path d="{path}" fill="currentColor"
@@ -512,13 +516,25 @@ def verify(mark: Mark) -> int:
 
     failures: list[str] = []
 
-    # 1. The SVGs are byte-current: regenerating must produce what is on disk.
+    # 1. The SVGs are byte-current and parse as XML.
+    #
+    # The parse is not ceremony: an XML comment may not contain `--`, so writing a flag like
+    # `--verify` into the header makes the file XML-invalid. Browsers are lenient, so the file
+    # still renders in a `<img>` — but strict consumers (rsvg, ImageMagick, most thumbnailers,
+    # the OS previewer) refuse it, and nothing here would have noticed.
     for name in ("mark.svg", "app-icon.svg", "tray-icon.svg"):
         path = BRAND_DIR / name
         if not path.exists():
             failures.append(f"{path.relative_to(REPO)} is missing")
             continue
         svg = path.read_text(encoding="utf8")
+        try:
+            xml.etree.ElementTree.fromstring(svg)
+        except xml.etree.ElementTree.ParseError as error:
+            failures.append(
+                f"{path.relative_to(REPO)} is not valid XML ({error}) — most likely a double "
+                f"hyphen inside the header comment"
+            )
         if mark.path not in svg:
             failures.append(
                 f"{path.relative_to(REPO)} holds a different path than MARK_PATH "
